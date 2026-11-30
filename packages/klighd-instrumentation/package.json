@@ -1,8 +1,11 @@
 {
     "name": "@kieler/klighd-instrumentation",
-    "version": "0.1.0",
+    "version": "0.8.1",
     "description": "KLighD diagram instrumentation for recording diagram sessions",
     "license": "EPL-2.0",
+    "publishConfig": {
+        "access": "public"
+    },
     "repository": {
         "type": "git",
         "url": "https://github.com/kieler/klighd-vscode",

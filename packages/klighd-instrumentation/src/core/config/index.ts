@@ -1,3 +1,20 @@
+/*
+ * KIELER - Kiel Integrated Environment for Layout Eclipse RichClient
+ *
+ * http://rtsys.informatik.uni-kiel.de/kieler
+ *
+ * Copyright 2026 by
+ * + Kiel University
+ *   + Department of Computer Science
+ *     + Real-Time and Embedded Systems Group
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0.
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
 import { record } from '@rrweb/record'
 import { eventWithTime } from '@rrweb/types'
 
@@ -152,6 +169,7 @@ export function resolveInstrumentationConfiguration(config: InitialiseOptions): 
     assertIsPositiveInteger(resolvedConfig.batchUpload.flushIntervalMs, 'flushIntervalMs')
     assertIsPositiveInteger(resolvedConfig.batchUpload.maxEventsPerBatch, 'maxEventsPerBatch')
     assertIsPositiveInteger(resolvedConfig.batchUpload.leaseDurationMs, 'leaseDurationMs')
+    assertIsPositiveInteger(resolvedConfig.batchUpload.minimumRetryDelayMs, 'minimumRetryDelayMs')
     assertIsPositiveInteger(resolvedConfig.batchUpload.maximumRetryDelayMs, 'maximumRetryDelayMs')
     if (resolvedConfig.batchUpload.maximumRetryDelayMs < resolvedConfig.batchUpload.minimumRetryDelayMs) {
         throw new Error('Field "maximumRetryDelayMs" must be greater than or equal to "minimumRetryDelayMs".')
