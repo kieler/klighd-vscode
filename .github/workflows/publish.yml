@@ -40,6 +40,9 @@ jobs:
             - name: Publish klighd-core
               run: npm publish
               working-directory: ./packages/klighd-core
+            - name: Publish klighd-instrumentation
+              run: npm publish
+              working-directory: ./packages/klighd-instrumentation
     release-assets:
         name: "Add assets to release"
         runs-on: ubuntu-latest
