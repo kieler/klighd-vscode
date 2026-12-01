@@ -26,6 +26,18 @@ import * as vscode from 'vscode'
 import { LanguageClient, State } from 'vscode-languageclient/node'
 import { Messenger } from 'vscode-messenger'
 import { registerCommands, registerTextEditorSync } from './commandContributions'
+import { CaptureContributionRegistry } from './capture-contributions'
+import { createKlighdApi } from './capture-api'
+import type { KlighdApi } from './capture-api'
+
+export type {
+    CaptureContribution,
+    CaptureMessageContext,
+    CaptureProvider,
+    CaptureWebviewApi,
+    CaptureWebviewContext,
+    KlighdApi,
+} from './capture-api'
 import { command } from './constants'
 import { KlighdWebviewReopener } from './klighd-webview-reopener'
 import { LspHandler } from './lsp-handler'
@@ -44,7 +56,10 @@ let messenger: Messenger
 const actionHandlers: { kind: string; actionHandler: ActionHandlerCallback }[] = []
 
 // this method is called when your extension is activated
-export function activate(context: vscode.ExtensionContext): void {
+export function activate(context: vscode.ExtensionContext): KlighdApi {
+    const captureContributions = new CaptureContributionRegistry()
+    const api = createKlighdApi(captureContributions)
+    context.subscriptions.push(captureContributions)
     // This extension should persist data in workspace state, so it is different for
     // each project a user opens. To change this, assign another Memento to this constant.
     const mementoForPersistence = context.workspaceState
@@ -75,7 +90,7 @@ export function activate(context: vscode.ExtensionContext): void {
                             },
                             storageService,
                             actionHandlers,
-                            context.globalState
+                            captureContributions
                         )
                         messenger = webviewPanelManager.messenger
                         registerCommands(webviewPanelManager, context)
@@ -160,6 +175,8 @@ export function activate(context: vscode.ExtensionContext): void {
             vscode.commands.executeCommand(command.dispatchAction, SetRenderOptionAction.create(DebugOptions.ID, true))
         })
     )
+
+    return api
 }
 
 export async function deactivate(): Promise<void> {

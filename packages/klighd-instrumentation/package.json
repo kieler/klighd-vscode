@@ -31,6 +31,11 @@
             "types": "./lib/index.d.ts",
             "require": "./lib/index.js",
             "default": "./lib/index.js"
+        },
+        "./vscode-webview": {
+            "types": "./lib/vscode-webview.d.ts",
+            "require": "./lib/vscode-webview.js",
+            "default": "./lib/vscode-webview.js"
         }
     },
     "dependencies": {
