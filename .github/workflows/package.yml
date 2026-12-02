@@ -38,6 +38,6 @@ jobs:
                   if-no-files-found: error
             - uses: actions/upload-artifact@v6
               with:
-                  name: klighd-vscode-collection-vsix
-                  path: applications/klighd-vscode-collection/klighd-vscode-collection.vsix
+                  name: klighd-vscode-telemetry-vsix
+                  path: applications/klighd-vscode-telemetry/klighd-telemetry.vsix
                   if-no-files-found: error

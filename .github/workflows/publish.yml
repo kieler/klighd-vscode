@@ -63,7 +63,7 @@ jobs:
               run: |
                   gh release upload ${{ github.event.release.tag_name }} \
                     ./applications/klighd-vscode/klighd-vscode.vsix \
-                    ./applications/klighd-vscode-collection/klighd-vscode-collection.vsix \
+                    ./applications/klighd-vscode-telemetry/klighd-telemetry.vsix
                     ./applications/klighd-cli/bin/klighd-linux \
                     ./applications/klighd-cli/bin/klighd-macos \
                     ./applications/klighd-cli/bin/klighd-win.exe \
