@@ -22,7 +22,7 @@ export interface CaptureMessageContext {
     /** URI of the diagram currently shown in the webview. */
     readonly diagramUri: string
     /** Send a message to this contribution in the diagram webview. */
-    postMessage(message: unknown): Thenable<boolean>
+    postMessage(message: unknown): PromiseLike<boolean>
 }
 
 /** A companion extension's webview bundle and its extension-host message handler. */
@@ -50,6 +50,13 @@ export interface CaptureWebviewContext {
     readonly diagramUri: string
     /** The Sprotty container for the current diagram. */
     readonly container: unknown
+    /** Binding identifiers from the base extension's Sprotty runtime. Use these when adding bindings to the container. */
+    readonly sprottyTypes: {
+        readonly MouseListener: symbol
+        readonly KeyListener: symbol
+    }
+    /** Observe actions sent through the base extension's Sprotty dispatcher. */
+    onAction(listener: (action: unknown) => void): vscode.Disposable
     postMessage(message: unknown): void
     onMessage(listener: (message: unknown) => void): vscode.Disposable
     onDiagramChanged(listener: (diagramUri: string) => void): vscode.Disposable

@@ -11,12 +11,13 @@ related, web-based packages. The packages are separated in two types:
 - Packages that produce **usable applications** are placed in the `applications` folder.
 - Packages that serve as **library code** are placed in the `packages` folder.
 
-| Package name                                                | Type        | Description                                                                                                                                                              |
-| :---------------------------------------------------------- | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [@kieler/klighd-core](./packages/klighd-core)               | library     | Core package to visualize KLighD generated diagrams. Based on [Sprotty](https://github.com/eclipse/sprotty).                                                             |
-| [@kieler/klighd-interactive](./packages/klighd-interactive) | library     | Support module for `klighd-core` to interactively apply constraints to the diagram.                                                                                      |
-| [@kieler/klighd-cli](./applications/klighd-cli)             | application | CLI and web-server to visualize diagrams in the browser using klighd-core`.                                                                                              |
-| [klighd-vscode](./applications/klighd-vscode)               | application | Visual Studio Code extension that uses `klighd-core` to add diagram support to VS Code. Should be used by other extensions to visualize their KLighD generated diagrams. |
+| Package name                                                        | Type        | Description                                                                                                                                                              |
+| :------------------------------------------------------------------ | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [@kieler/klighd-core](./packages/klighd-core)                       | library     | Core package to visualize KLighD generated diagrams. Based on [Sprotty](https://github.com/eclipse/sprotty).                                                             |
+| [@kieler/klighd-interactive](./packages/klighd-interactive)         | library     | Support module for `klighd-core` to interactively apply constraints to the diagram.                                                                                      |
+| [@kieler/klighd-cli](./applications/klighd-cli)                     | application | CLI and web-server to visualize diagrams in the browser using klighd-core`.                                                                                              |
+| [klighd-vscode](./applications/klighd-vscode)                       | application | Visual Studio Code extension that uses `klighd-core` to add diagram support to VS Code. Should be used by other extensions to visualize their KLighD generated diagrams. |
+| [klighd-vscode-collection](./applications/klighd-vscode-collection) | application | Optional companion extension that adds user-controlled interaction recording to KLighD diagrams. Requires `klighd-vscode`.                                               |
 
 ## KlighD Release Mapping
 
@@ -66,14 +67,14 @@ The VS Code extension for this language server can be found
 > All scripts that are available at the monorepo root. Run a script with `yarn <script>`. More
 > specific scripts may be provided by each package.
 
-| Script name | Description                                                                                                                                |
-| :---------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| clean       | Removes all build results in each package.                                                                                                 |
-| lint        | Runs eslint in all packages to identify style problems.                                                                                    |
-| build       | Builds all packages for production.                                                                                                        |
-| watch       | Builds all packages for development in watch mode.                                                                                         |
-| package     | Builds and packages supported packages for distribution. E.g. creates a `klighd-vscode.vsix` file and creates self-contained CLI binaries. |
-| distribute  | Builds and publishes configured application builds. (Script name "publish" is preserved for publishing packages )                          |
+| Script name | Description                                                                                                                                 |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| clean       | Removes all build results in each package.                                                                                                  |
+| lint        | Runs eslint in all packages to identify style problems.                                                                                     |
+| build       | Builds all packages for production.                                                                                                         |
+| watch       | Builds all packages for development in watch mode.                                                                                          |
+| package     | Builds applications and creates their distributable artifacts, including both VS Code extension VSIX files and self-contained CLI binaries. |
+| distribute  | Builds and publishes configured application builds. (Script name "publish" is preserved for publishing packages.)                           |
 
 ### Developing using the `klighd-cli`
 
@@ -132,3 +133,13 @@ following steps have are required to start developing.
 1. Run `yarn` in the monorepo root to install all dependencies (if not already done).
 1. Run `yarn package`
 1. Run `code --install-extension applications/klighd-vscode/klighd-vscode.vsix`
+
+### Locally install KLighD Collection
+
+KLighD Collection installs separately from the base diagram extension and requires it as an
+extension dependency. It only records after the user starts capture from a diagram.
+
+1. Fulfill the requirements above.
+1. Run `yarn` in the monorepo root to install all dependencies (if not already done).
+1. Run `yarn package`.
+1. Run `code --install-extension applications/klighd-vscode-collection/klighd-vscode-collection.vsix`.

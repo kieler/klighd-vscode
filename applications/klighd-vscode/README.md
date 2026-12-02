@@ -113,7 +113,7 @@ interface KlighdApi {
             message: unknown,
             context: {
                 diagramUri: string
-                postMessage(message: unknown): Thenable<boolean>
+            postMessage(message: unknown): PromiseLike<boolean>
             }
         ): void | Promise<void>
     }): vscode.Disposable
@@ -145,13 +145,16 @@ context.subscriptions.push(
 
 The bundle is loaded after the KLighD webview bootstrap and registers its provider through
 `window.klighdCapture`. The provider receives the current diagram URI, the Sprotty container as an
-opaque value, and `postMessage` / `onMessage` methods for its host bridge. It can subscribe to
-`onDiagramChanged` to stop or update a recording when the webview switches diagrams. Returning a
-cleanup function stops the provider when the webview is disposed or the contribution is removed.
+opaque value, binding identifiers from the base extension's Sprotty runtime, and `postMessage` /
+`onMessage` methods for its host bridge, plus `onAction` to observe dispatched Sprotty actions. Use
+the supplied binding identifiers when adding services to the container; Sprotty uses symbols that
+are local to each bundled copy of the package. The provider can subscribe to `onDiagramChanged` to
+stop or update a recording when the webview switches diagrams. Returning a cleanup function stops
+the provider when the webview is disposed or the contribution is removed.
 
 For example, the instrumentation package exposes its VS Code webview adapter at
-`@kieler/klighd-instrumentation/vscode-webview`. A companion bundle can pass it the container and
-bridge, then relay host replies into the adapter's message listener:
+`@kieler/klighd-instrumentation/vscode-webview`. A companion bundle can pass it the container,
+Sprotty binding identifiers, and bridge, then relay host replies into the adapter's message listener:
 
 ```typescript
 import type { Container } from 'inversify'
@@ -164,6 +167,11 @@ declare global {
                 id: string,
                 provider: (capture: {
                     container: unknown
+                    sprottyTypes: {
+                        MouseListener: symbol
+                        KeyListener: symbol
+                    }
+                    onAction(listener: (action: unknown) => void): { dispose(): void }
                     postMessage(message: unknown): void
                     onMessage(listener: (message: unknown) => void): { dispose(): void }
                     onDiagramChanged(listener: (diagramUri: string) => void): { dispose(): void }
@@ -177,7 +185,7 @@ window.klighdCapture.registerProvider('kieler.example-collection', (capture) => 
     const hostMessages = capture.onMessage((message) => {
         window.dispatchEvent(new MessageEvent('message', { data: message }))
     })
-    const stopCapture = attachCapture(capture.container as Container, { postMessage: capture.postMessage })
+    const stopCapture = attachCapture(capture.container as Container, capture, capture.sprottyTypes)
     const diagramChanges = capture.onDiagramChanged(() => stopCapture())
     return () => {
         diagramChanges.dispose()

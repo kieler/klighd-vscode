@@ -1,12 +1,14 @@
 /* global window */
 /* global document */
 import type { Container } from 'inversify'
+import type { Action } from 'sprotty-protocol'
 import { startRecording } from './index'
 import type { InitialiseOptions } from './core/config'
 import { RealClock } from './core/time'
 import { createSprottyModule } from './sprotty/sprotty-module'
 import { SprottyProducer } from './sprotty/sprotty.producer'
 import { createCaptureControls } from './vscode-capture-controls'
+import type { SprottyBindingTypes } from './sprotty/sprotty-module'
 
 type RequestKind = 'settings' | 'register' | 'batch'
 
@@ -44,9 +46,14 @@ function createHostRequest(api: { postMessage(message: unknown): void }) {
 }
 
 /** Installs recording controls and returns a callback for diagram changes. */
-export function attachCapture(container: Container, api: { postMessage(message: unknown): void }): () => void {
+export function attachCapture(
+    container: Container,
+    api: { postMessage(message: unknown): void; onAction(listener: (action: unknown) => void): { dispose(): void } },
+    sprottyTypes: SprottyBindingTypes
+): () => void {
     const producer = new SprottyProducer(new RealClock())
-    container.load(createSprottyModule(producer))
+    container.load(createSprottyModule(producer, sprottyTypes, false))
+    const actionListener = api.onAction((action) => producer.action(action as Action))
     const request = createHostRequest(api)
 
     const controls = createCaptureControls(
@@ -129,6 +136,7 @@ export function attachCapture(container: Container, api: { postMessage(message: 
         { once: true }
     )
     return () => {
+        actionListener.dispose()
         stop()
     }
 }

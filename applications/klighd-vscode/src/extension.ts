@@ -29,6 +29,12 @@ import { registerCommands, registerTextEditorSync } from './commandContributions
 import { CaptureContributionRegistry } from './capture-contributions'
 import { createKlighdApi } from './capture-api'
 import type { KlighdApi } from './capture-api'
+import { command } from './constants'
+import { KlighdWebviewReopener } from './klighd-webview-reopener'
+import { LspHandler } from './lsp-handler'
+import { ReportChangeMessage } from './storage/messages'
+import { StorageService } from './storage/storage-service'
+import { ActionHandlerCallback, KLighDWebviewPanelManager } from './webview-panel-manager'
 
 export type {
     CaptureContribution,
@@ -38,12 +44,6 @@ export type {
     CaptureWebviewContext,
     KlighdApi,
 } from './capture-api'
-import { command } from './constants'
-import { KlighdWebviewReopener } from './klighd-webview-reopener'
-import { LspHandler } from './lsp-handler'
-import { ReportChangeMessage } from './storage/messages'
-import { StorageService } from './storage/storage-service'
-import { ActionHandlerCallback, KLighDWebviewPanelManager } from './webview-panel-manager'
 
 // potential exports for other extensions to improve their dev experience
 // Currently, this only includes our command string. Requires this extension to be published as a package.

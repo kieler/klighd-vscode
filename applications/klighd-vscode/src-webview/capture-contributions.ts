@@ -14,10 +14,17 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
+/* global window */
+import { TYPES } from 'sprotty'
 
 interface CaptureWebviewContext {
     readonly diagramUri: string
     readonly container: unknown
+    readonly sprottyTypes: {
+        readonly MouseListener: symbol
+        readonly KeyListener: symbol
+    }
+    onAction(listener: (action: unknown) => void): { dispose(): void }
     postMessage(message: unknown): void
     onMessage(listener: (message: unknown) => void): { dispose(): void }
     onDiagramChanged(listener: (diagramUri: string) => void): { dispose(): void }
@@ -45,6 +52,7 @@ interface Registration {
 interface ActiveContext {
     container: unknown
     diagramUri: string
+    sprottyTypes: CaptureWebviewContext['sprottyTypes']
     postMessage: (message: unknown) => void
     diagramChangedListeners: Set<(diagramUri: string) => void>
 }
@@ -93,7 +101,16 @@ export function attachCaptureProviders(
     postMessage: (message: unknown) => void
 ): void {
     stopCaptureProviders()
-    activeContext = { container, diagramUri, postMessage, diagramChangedListeners: new Set() }
+    activeContext = {
+        container,
+        diagramUri,
+        sprottyTypes: {
+            MouseListener: TYPES.MouseListener,
+            KeyListener: TYPES.KeyListener,
+        },
+        postMessage,
+        diagramChangedListeners: new Set(),
+    }
     activateCaptureProviders(activeContext)
 }
 
@@ -148,6 +165,8 @@ function createContextForProvider(id: string, context: ActiveContext): CaptureWe
             return context.diagramUri
         },
         container: context.container,
+        sprottyTypes: context.sprottyTypes,
+        onAction: (listener) => registerSprottyActionListener(context.container, listener),
         postMessage: (message) => context.postMessage({ type: messageType, contributionId: id, payload: message }),
         onMessage(listener) {
             const receive = (event: MessageEvent) => {
@@ -168,5 +187,39 @@ function createContextForProvider(id: string, context: ActiveContext): CaptureWe
             context.diagramChangedListeners.add(listener)
             return { dispose: () => context.diagramChangedListeners.delete(listener) }
         },
+    }
+}
+
+interface ActionDispatcher {
+    dispatch(action: unknown): Promise<void>
+}
+
+const actionListeners = new WeakMap<object, Set<(action: unknown) => void>>()
+
+function registerSprottyActionListener(container: unknown, listener: (action: unknown) => void): { dispose(): void } {
+    const get = (container as { get?: (serviceIdentifier: symbol) => ActionDispatcher } | undefined)?.get
+    if (typeof get !== 'function') {
+        throw new TypeError('The KLighD Sprotty container does not provide service lookup.')
+    }
+    const dispatcher = get.call(container, TYPES.IActionDispatcher)
+    let listeners = actionListeners.get(dispatcher)
+    if (!listeners) {
+        listeners = new Set()
+        const dispatch = dispatcher.dispatch.bind(dispatcher)
+        dispatcher.dispatch = (action) => {
+            for (const actionListener of listeners!) {
+                try {
+                    actionListener(action)
+                } catch (error) {
+                    console.error('A KLighD capture action listener failed.', error)
+                }
+            }
+            return dispatch(action)
+        }
+        actionListeners.set(dispatcher, listeners)
+    }
+    listeners.add(listener)
+    return {
+        dispose: () => listeners!.delete(listener),
     }
 }

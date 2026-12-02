@@ -137,7 +137,7 @@ export class CaptureContributionRegistry implements vscode.Disposable {
                     payload: message,
                 }),
         }
-        void Promise.resolve()
+        Promise.resolve()
             .then(() => contribution.onMessage(value.payload, context))
             .catch((error: unknown) => {
                 console.error(

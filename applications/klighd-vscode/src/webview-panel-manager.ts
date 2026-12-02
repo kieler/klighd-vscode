@@ -129,7 +129,10 @@ export class KLighDWebviewPanelManager extends LspWebviewPanelManager {
             }
         )
         const scriptUri = createFileUri(extensionPath, 'pack', 'webview.js')
-        panel.webview.html = createWebviewHtml(identifier, panel, { scriptUri, title })
+        panel.webview.html = createWebviewHtml(identifier, panel, { scriptUri, title }).replace(
+            `style-src 'unsafe-inline' ${panel.webview.cspSource};`,
+            `style-src 'unsafe-inline' ${panel.webview.cspSource}; font-src ${panel.webview.cspSource} data:;`
+        )
         return panel
     }
 
