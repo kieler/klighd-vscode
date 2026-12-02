@@ -15,7 +15,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 import type { Container } from 'inversify'
-import { attachCapture } from '@kieler/klighd-instrumentation/vscode-webview'
+import { attachCapture } from './vscode-webview'
 import { captureControlsBlockSelector, createCaptureControls } from './capture-controls'
 /* global window */
 /* global document */

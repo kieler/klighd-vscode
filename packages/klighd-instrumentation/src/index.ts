@@ -30,6 +30,11 @@ import { RealClock } from './core/time'
 import { FetchHttpClient, HttpClient } from './core/http'
 import { HeartbeatProducer } from './core/producer'
 
+export { RealClock } from './core/time'
+export { createSprottyModule, type SprottyBindingTypes } from './sprotty/sprotty-module'
+export { SprottyProducer } from './sprotty/sprotty.producer'
+export type { InitialiseOptions } from './core/config'
+
 export {
     startPendingBatchUploadLoop,
     type PendingBatchUploadLoopHandle,

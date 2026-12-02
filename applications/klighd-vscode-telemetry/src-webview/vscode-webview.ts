@@ -1,15 +1,33 @@
+/*
+ * KIELER - Kiel Integrated Environment for Layout Eclipse RichClient
+ *
+ * http://rtsys.informatik.uni-kiel.de/kieler
+ *
+ * Copyright 2026 by
+ * + Kiel University
+ *   + Department of Computer Science
+ *     + Real-Time and Embedded Systems Group
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0.
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
 /* global window */
 import type { Container } from 'inversify'
 import { InitializeCanvasBoundsAction, TYPES } from 'sprotty'
 import type { ActionDispatcher } from 'sprotty'
 import { GetViewportAction } from 'sprotty-protocol'
 import type { Action } from 'sprotty-protocol'
-import { startRecording } from './index'
-import type { InitialiseOptions } from './core/config'
-import { RealClock } from './core/time'
-import { createSprottyModule } from './sprotty/sprotty-module'
-import { SprottyProducer } from './sprotty/sprotty.producer'
-import type { SprottyBindingTypes } from './sprotty/sprotty-module'
+import {
+    createSprottyModule,
+    RealClock,
+    SprottyProducer,
+    startRecording,
+} from '@kieler/klighd-instrumentation'
+import type { InitialiseOptions, SprottyBindingTypes } from '@kieler/klighd-instrumentation'
 
 type RequestKind = 'settings' | 'register' | 'batch'
 

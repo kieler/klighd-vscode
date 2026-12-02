@@ -152,50 +152,9 @@ are local to each bundled copy of the package. The provider can subscribe to `on
 stop or update a recording when the webview switches diagrams. Returning a cleanup function stops
 the provider when the webview is disposed or the contribution is removed.
 
-For example, the instrumentation package exposes a UI-free VS Code webview adapter at
-`@kieler/klighd-instrumentation/vscode-webview`. A companion bundle can pass it the container,
-Sprotty binding identifiers, and bridge, then relay host replies into the adapter's message listener.
-The adapter returns a controller; the companion owns its capture controls and decides when to call
-`start`, `stop`, and `dispose`:
-
-```typescript
-import type { Container } from 'inversify'
-import { attachCapture } from '@kieler/klighd-instrumentation/vscode-webview'
-
-declare global {
-    interface Window {
-        klighdCapture: {
-            registerProvider(
-                id: string,
-                provider: (capture: {
-                    container: unknown
-                    sprottyTypes: {
-                        MouseListener: symbol
-                        KeyListener: symbol
-                    }
-                    onAction(listener: (action: unknown) => void | Promise<void>): { dispose(): void }
-                    postMessage(message: unknown): void
-                    onMessage(listener: (message: unknown) => void): { dispose(): void }
-                    onDiagramChanged(listener: (diagramUri: string) => void): { dispose(): void }
-                }) => void | (() => void)
-            ): { dispose(): void }
-        }
-    }
-}
-
-window.klighdCapture.registerProvider('kieler.example-collection', (capture) => {
-    const hostMessages = capture.onMessage((message) => {
-        window.dispatchEvent(new MessageEvent('message', { data: message }))
-    })
-    const recorder = attachCapture(capture.container as Container, capture, capture.sprottyTypes)
-    const diagramChanges = capture.onDiagramChanged(() => recorder.stop())
-    return () => {
-        diagramChanges.dispose()
-        hostMessages.dispose()
-        void recorder.dispose()
-    }
-})
-```
+The telemetry extension implements its VS Code webview adapter and capture controls within its own
+bundle. The instrumentation package provides the recording primitives; other companion extensions
+can implement their own adapter using those primitives and the provider context described above.
 
 The API shape is declared in `src/capture-api.ts`; webview-side context and lifecycle behavior are
 implemented in `src-webview/capture-contributions.ts`.
