@@ -2,7 +2,8 @@
 
 KLighD Collection is an optional companion to [KLighD Diagrams](../klighd-vscode). It adds explicit
 Start Capture and Stop Capture controls to KLighD diagrams and sends recorded interactions to the
-configured Exeter-compatible collection API.
+configured Exeter-compatible collection API. Capture controls and opt-in behavior belong to this
+companion; the instrumentation package provides the recorder and transport adapter.
 
 Capture is idle until the user starts it from a diagram. Use the `klighdCollection.apiBaseUrl`
 setting to choose the collection server. The remaining `klighdCollection.*` settings control request

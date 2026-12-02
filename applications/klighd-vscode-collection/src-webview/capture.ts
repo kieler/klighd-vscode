@@ -16,7 +16,9 @@
  */
 import type { Container } from 'inversify'
 import { attachCapture } from '@kieler/klighd-instrumentation/vscode-webview'
+import { captureControlsBlockSelector, createCaptureControls } from './capture-controls'
 /* global window */
+/* global document */
 
 interface CaptureContext {
     readonly container: unknown
@@ -48,12 +50,38 @@ window.klighdCapture.registerProvider(contributionId, (capture) => {
     const hostMessages = capture.onMessage((message) => {
         window.dispatchEvent(new MessageEvent('message', { data: message }))
     })
-    const stopCapture = attachCapture(capture.container as Container, capture, capture.sprottyTypes)
-    const diagramChanges = capture.onDiagramChanged(() => stopCapture())
+    const recorder = attachCapture(capture.container as Container, capture, capture.sprottyTypes)
+    const controls = createCaptureControls(document, startCapture, stopCapture)
+    const diagramChanges = capture.onDiagramChanged(() => {
+        stopCapture()
+    })
+
+    async function startCapture(): Promise<void> {
+        controls.setState('pending', 'Starting capture…')
+        try {
+            await recorder.start({
+                rrweb: { blockSelector: captureControlsBlockSelector, maskAllInputs: true },
+            })
+            controls.setState('recording', 'Recording')
+        } catch (error) {
+            controls.setState('error', error instanceof Error ? error.message : 'Could not start capture.')
+        }
+    }
+
+    async function stopCapture(): Promise<void> {
+        controls.setState('pending', 'Stopping capture…')
+        try {
+            await recorder.stop()
+            controls.setState('idle', 'Capture idle')
+        } catch {
+            controls.setState('error', 'Could not finish the capture upload.')
+        }
+    }
 
     return () => {
         diagramChanges.dispose()
         hostMessages.dispose()
-        stopCapture()
+        controls.dispose()
+        recorder.dispose().catch(() => undefined)
     }
 })

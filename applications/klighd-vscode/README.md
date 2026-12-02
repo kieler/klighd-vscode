@@ -152,9 +152,11 @@ are local to each bundled copy of the package. The provider can subscribe to `on
 stop or update a recording when the webview switches diagrams. Returning a cleanup function stops
 the provider when the webview is disposed or the contribution is removed.
 
-For example, the instrumentation package exposes its VS Code webview adapter at
+For example, the instrumentation package exposes a UI-free VS Code webview adapter at
 `@kieler/klighd-instrumentation/vscode-webview`. A companion bundle can pass it the container,
-Sprotty binding identifiers, and bridge, then relay host replies into the adapter's message listener:
+Sprotty binding identifiers, and bridge, then relay host replies into the adapter's message listener.
+The adapter returns a controller; the companion owns its capture controls and decides when to call
+`start`, `stop`, and `dispose`:
 
 ```typescript
 import type { Container } from 'inversify'
@@ -185,12 +187,12 @@ window.klighdCapture.registerProvider('kieler.example-collection', (capture) => 
     const hostMessages = capture.onMessage((message) => {
         window.dispatchEvent(new MessageEvent('message', { data: message }))
     })
-    const stopCapture = attachCapture(capture.container as Container, capture, capture.sprottyTypes)
-    const diagramChanges = capture.onDiagramChanged(() => stopCapture())
+    const recorder = attachCapture(capture.container as Container, capture, capture.sprottyTypes)
+    const diagramChanges = capture.onDiagramChanged(() => recorder.stop())
     return () => {
         diagramChanges.dispose()
         hostMessages.dispose()
-        stopCapture()
+        void recorder.dispose()
     }
 })
 ```

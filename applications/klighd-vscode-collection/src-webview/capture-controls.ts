@@ -2,6 +2,8 @@
 
 type CaptureState = 'idle' | 'pending' | 'recording' | 'error'
 
+export const captureControlsBlockSelector = '.klighd-capture-controls'
+
 const styles = `
     .klighd-capture-controls {
         position: fixed;
@@ -180,5 +182,11 @@ export function createCaptureControls(document: Document, onStart: () => void, o
 
     setState('idle', 'Capture idle')
     document.body.append(root)
-    return { setState }
+    return {
+        setState,
+        dispose() {
+            root.remove()
+            style.remove()
+        },
+    }
 }

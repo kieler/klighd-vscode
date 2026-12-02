@@ -1,5 +1,4 @@
 /* global window */
-/* global document */
 import type { Container } from 'inversify'
 import type { Action } from 'sprotty-protocol'
 import { startRecording } from './index'
@@ -7,7 +6,6 @@ import type { InitialiseOptions } from './core/config'
 import { RealClock } from './core/time'
 import { createSprottyModule } from './sprotty/sprotty-module'
 import { SprottyProducer } from './sprotty/sprotty.producer'
-import { createCaptureControls } from './vscode-capture-controls'
 import type { SprottyBindingTypes } from './sprotty/sprotty-module'
 
 type RequestKind = 'settings' | 'register' | 'batch'
@@ -45,98 +43,100 @@ function createHostRequest(api: { postMessage(message: unknown): void }) {
     }
 }
 
-/** Installs recording controls and returns a callback for diagram changes. */
+/** Controls recording in a VS Code webview without providing any user interface. */
+export interface CaptureController {
+    start(options?: Pick<InitialiseOptions, 'rrweb'>): Promise<void>
+    stop(): Promise<void>
+    dispose(): Promise<void>
+}
+
+/** Attaches instrumentation to an existing Sprotty container and returns a UI-free controller. */
 export function attachCapture(
     container: Container,
     api: { postMessage(message: unknown): void; onAction(listener: (action: unknown) => void): { dispose(): void } },
     sprottyTypes: SprottyBindingTypes
-): () => void {
+): CaptureController {
     const producer = new SprottyProducer(new RealClock())
     container.load(createSprottyModule(producer, sprottyTypes, false))
     const actionListener = api.onAction((action) => producer.action(action as Action))
     const request = createHostRequest(api)
 
-    const controls = createCaptureControls(
-        document,
-        () => {
-            start()
-        },
-        () => {
-            stop()
-        }
-    )
-
     let starting: AbortController | undefined
+    let startup: Promise<void> | undefined
     let recording: Awaited<ReturnType<typeof startRecording>> | undefined
+    let disposed = false
 
     async function stop(): Promise<void> {
         starting?.abort()
+        await startup?.catch(() => undefined)
         if (recording) {
             const current = recording
             recording = undefined
-            controls.setState('pending', 'Stopping capture…')
-            try {
-                await current.dispose()
-                controls.setState('idle', 'Capture idle')
-            } catch {
-                controls.setState('error', 'Could not finish the capture upload.')
-            }
+            await current.dispose()
         }
     }
 
-    async function start(): Promise<void> {
+    async function start(options: Pick<InitialiseOptions, 'rrweb'> = {}): Promise<void> {
+        if (disposed || recording || starting) {
+            return
+        }
         const controller = new AbortController()
         starting = controller
-        controls.setState('pending', 'Starting capture…')
-        try {
+        const operation = (async () => {
             const settings = await request<InitialiseOptions & { requestTimeoutMs: number }>('settings')
             controller.signal.throwIfAborted()
-            const current = await startRecording(
-                { ...settings, rrweb: { blockSelector: '.klighd-capture-controls', maskAllInputs: true } },
-                producer,
-                {
-                    databaseName: `klighd-vscode-capture:${settings.apiBaseUrl}`,
-                    signal: controller.signal,
-                    httpClient: {
-                        async postJson(url, data) {
-                            const kind = url.endsWith('/api/register') ? 'register' : 'batch'
-                            const response = await request<{ status: number; body: string }>(
-                                kind,
-                                data,
-                                settings.requestTimeoutMs + 5_000
-                            )
-                            return new Response(response.body || null, { status: response.status })
-                        },
+            const current = await startRecording({ ...settings, ...options }, producer, {
+                databaseName: `klighd-vscode-capture:${settings.apiBaseUrl}`,
+                signal: controller.signal,
+                httpClient: {
+                    async postJson(url, data) {
+                        const kind = url.endsWith('/api/register') ? 'register' : 'batch'
+                        const response = await request<{ status: number; body: string }>(
+                            kind,
+                            data,
+                            settings.requestTimeoutMs + 5_000
+                        )
+                        return new Response(response.body || null, { status: response.status })
                     },
-                }
-            )
+                },
+            })
             if (controller.signal.aborted) {
                 await current.dispose()
                 return
             }
             recording = current
-            controls.setState('recording', 'Recording')
+        })()
+        startup = operation
+        try {
+            await operation
         } catch (error) {
             if (!controller.signal.aborted) {
-                controls.setState('error', error instanceof Error ? error.message : 'Could not start capture.')
+                throw error
             }
         } finally {
-            if (controller.signal.aborted) {
-                controls.setState('idle', 'Capture idle')
+            if (starting === controller) {
+                starting = undefined
             }
-            starting = undefined
+            if (startup === operation) {
+                startup = undefined
+            }
         }
     }
 
-    window.addEventListener(
-        'pagehide',
-        () => {
-            stop()
-        },
-        { once: true }
-    )
-    return () => {
+    async function dispose(): Promise<void> {
+        if (disposed) {
+            return
+        }
+        disposed = true
+        window.removeEventListener('pagehide', onPageHide)
         actionListener.dispose()
-        stop()
+        await stop()
     }
+
+    function onPageHide(): void {
+        dispose().catch(() => undefined)
+    }
+
+    window.addEventListener('pagehide', onPageHide, { once: true })
+    return { start, stop, dispose }
 }
