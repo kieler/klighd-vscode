@@ -97,8 +97,12 @@
         "distribute:vsce": "vsce publish --packagePath klighd-telemetry.vsix",
         "distribute:ovsx": "ovsx publish --trusted-publishing --yarn klighd-telemetry.vsix"
     },
-    "devDependencies": {
+    "dependencies": {
         "@kieler/klighd-instrumentation": "^0.8.1",
+        "sprotty": "^1.3.0",
+        "sprotty-protocol": "^1.3.0"
+    },
+    "devDependencies": {
         "@types/node": "^24.0.0",
         "@types/vscode": "^1.85.0",
         "@vscode/vsce": "^4.1.1",

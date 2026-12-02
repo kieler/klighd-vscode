@@ -21,12 +21,7 @@ import { InitializeCanvasBoundsAction, TYPES } from 'sprotty'
 import type { ActionDispatcher } from 'sprotty'
 import { GetViewportAction } from 'sprotty-protocol'
 import type { Action } from 'sprotty-protocol'
-import {
-    createSprottyModule,
-    RealClock,
-    SprottyProducer,
-    startRecording,
-} from '@kieler/klighd-instrumentation'
+import { createSprottyModule, RealClock, SprottyProducer, startRecording } from '@kieler/klighd-instrumentation'
 import type { InitialiseOptions, SprottyBindingTypes } from '@kieler/klighd-instrumentation'
 
 type RequestKind = 'settings' | 'register' | 'batch'
