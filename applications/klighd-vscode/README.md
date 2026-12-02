@@ -173,7 +173,7 @@ declare global {
                         MouseListener: symbol
                         KeyListener: symbol
                     }
-                    onAction(listener: (action: unknown) => void): { dispose(): void }
+                    onAction(listener: (action: unknown) => void | Promise<void>): { dispose(): void }
                     postMessage(message: unknown): void
                     onMessage(listener: (message: unknown) => void): { dispose(): void }
                     onDiagramChanged(listener: (diagramUri: string) => void): { dispose(): void }

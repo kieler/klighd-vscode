@@ -19,6 +19,7 @@ import type { SprottyDiagramIdentifier } from 'sprotty-vscode-protocol'
 import type { CaptureContribution, CaptureMessageContext } from './capture-api'
 
 const messageType = 'klighd.capture-contribution'
+const diagramChangedMessageType = 'klighd.capture-diagram-changed'
 
 interface ManagedWebview {
     panel: vscode.WebviewPanel
@@ -121,12 +122,19 @@ export class CaptureContributionRegistry implements vscode.Disposable {
     }
 
     private handleMessage(webview: ManagedWebview, value: unknown): void {
+        if (isDiagramChangedMessage(value)) {
+            webview.identifier = { ...webview.identifier, uri: value.uri }
+            return
+        }
         if (!isContributionMessage(value)) {
             return
         }
         const contribution = this.contributions.get(value.contributionId)
         if (!contribution) {
             return
+        }
+        if (typeof value.diagramUri === 'string' && value.diagramUri !== webview.identifier.uri) {
+            webview.identifier = { ...webview.identifier, uri: value.diagramUri }
         }
         const context: CaptureMessageContext = {
             diagramUri: webview.identifier.uri,
@@ -148,6 +156,14 @@ export class CaptureContributionRegistry implements vscode.Disposable {
     }
 }
 
+function isDiagramChangedMessage(value: unknown): value is { type: string; uri: string } {
+    if (typeof value !== 'object' || value === null) {
+        return false
+    }
+    const message = value as Record<string, unknown>
+    return message.type === diagramChangedMessageType && typeof message.uri === 'string'
+}
+
 function validateContribution(contribution: CaptureContribution): void {
     if (!/^[a-z0-9][a-z0-9.-]*$/.test(contribution.id)) {
         throw new TypeError('Capture contribution IDs must use lowercase letters, digits, dots, and hyphens.')
@@ -167,13 +183,18 @@ function validateContribution(contribution: CaptureContribution): void {
     }
 }
 
-function isContributionMessage(value: unknown): value is { contributionId: string; payload: unknown } {
+function isContributionMessage(
+    value: unknown
+): value is { contributionId: string; diagramUri?: string; payload: unknown } {
+    if (typeof value !== 'object' || value === null) {
+        return false
+    }
+    const message = value as Record<string, unknown>
     return (
-        typeof value === 'object' &&
-        value !== null &&
-        (value as Record<string, unknown>).type === messageType &&
-        typeof (value as Record<string, unknown>).contributionId === 'string' &&
-        'payload' in value
+        message.type === messageType &&
+        typeof message.contributionId === 'string' &&
+        'payload' in message &&
+        (message.diagramUri === undefined || typeof message.diagramUri === 'string')
     )
 }
 

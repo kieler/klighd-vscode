@@ -55,8 +55,8 @@ export interface CaptureWebviewContext {
         readonly MouseListener: symbol
         readonly KeyListener: symbol
     }
-    /** Observe actions sent through the base extension's Sprotty dispatcher. */
-    onAction(listener: (action: unknown) => void): vscode.Disposable
+    /** Observe actions after the base extension's Sprotty dispatcher has handled them. */
+    onAction(listener: (action: unknown) => void | Promise<void>): vscode.Disposable
     postMessage(message: unknown): void
     onMessage(listener: (message: unknown) => void): vscode.Disposable
     onDiagramChanged(listener: (diagramUri: string) => void): vscode.Disposable

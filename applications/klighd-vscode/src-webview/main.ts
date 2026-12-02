@@ -118,6 +118,7 @@ export class KLighDSprottyStarter extends SprottyStarter {
             return
         }
         this.captureDiagramUri = diagramUri
+        this.vscodeApi.postMessage({ type: 'klighd.capture-diagram-changed', uri: diagramUri })
         updateCaptureProviderDiagram(diagramUri)
     }
 

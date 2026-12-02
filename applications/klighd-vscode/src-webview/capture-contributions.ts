@@ -24,7 +24,7 @@ interface CaptureWebviewContext {
         readonly MouseListener: symbol
         readonly KeyListener: symbol
     }
-    onAction(listener: (action: unknown) => void): { dispose(): void }
+    onAction(listener: (action: unknown) => void | Promise<void>): { dispose(): void }
     postMessage(message: unknown): void
     onMessage(listener: (message: unknown) => void): { dispose(): void }
     onDiagramChanged(listener: (diagramUri: string) => void): { dispose(): void }
@@ -167,7 +167,13 @@ function createContextForProvider(id: string, context: ActiveContext): CaptureWe
         container: context.container,
         sprottyTypes: context.sprottyTypes,
         onAction: (listener) => registerSprottyActionListener(context.container, listener),
-        postMessage: (message) => context.postMessage({ type: messageType, contributionId: id, payload: message }),
+        postMessage: (message) =>
+            context.postMessage({
+                type: messageType,
+                contributionId: id,
+                diagramUri: context.diagramUri,
+                payload: message,
+            }),
         onMessage(listener) {
             const receive = (event: MessageEvent) => {
                 const message = event.data
@@ -194,9 +200,12 @@ interface ActionDispatcher {
     dispatch(action: unknown): Promise<void>
 }
 
-const actionListeners = new WeakMap<object, Set<(action: unknown) => void>>()
+const actionListeners = new WeakMap<object, Set<(action: unknown) => void | Promise<void>>>()
 
-function registerSprottyActionListener(container: unknown, listener: (action: unknown) => void): { dispose(): void } {
+function registerSprottyActionListener(
+    container: unknown,
+    listener: (action: unknown) => void | Promise<void>
+): { dispose(): void } {
     const get = (container as { get?: (serviceIdentifier: symbol) => ActionDispatcher } | undefined)?.get
     if (typeof get !== 'function') {
         throw new TypeError('The KLighD Sprotty container does not provide service lookup.')
@@ -206,15 +215,17 @@ function registerSprottyActionListener(container: unknown, listener: (action: un
     if (!listeners) {
         listeners = new Set()
         const dispatch = dispatcher.dispatch.bind(dispatcher)
-        dispatcher.dispatch = (action) => {
-            for (const actionListener of listeners!) {
-                try {
-                    actionListener(action)
-                } catch (error) {
-                    console.error('A KLighD capture action listener failed.', error)
-                }
-            }
-            return dispatch(action)
+        dispatcher.dispatch = async (action) => {
+            await dispatch(action)
+            await Promise.all(
+                [...listeners!].map(async (actionListener) => {
+                    try {
+                        await actionListener(action)
+                    } catch (error) {
+                        console.error('A KLighD capture action listener failed.', error)
+                    }
+                })
+            )
         }
         actionListeners.set(dispatcher, listeners)
     }
