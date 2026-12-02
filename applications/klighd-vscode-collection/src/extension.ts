@@ -21,6 +21,7 @@ import type { CaptureMessageContext, KlighdApi } from './base-api'
 const baseExtensionId = 'kieler.klighd-vscode'
 const contributionId = 'kieler.klighd-vscode-collection'
 const installationIdKey = 'collection.installationId'
+const autoStartPromptedKey = 'telemetry.autoStartPrompted'
 const defaultApiBaseUrl = 'https://survey.rtsys.informatik.uni-kiel.de'
 
 interface CollectionSettings {
@@ -38,7 +39,7 @@ interface CollectionSettings {
 interface CaptureRequest {
     type: 'klighdInstrumentation.request'
     id: number
-    kind: 'settings' | 'register' | 'batch'
+    kind: 'settings' | 'autoStart' | 'register' | 'batch'
     data?: unknown
 }
 
@@ -46,6 +47,8 @@ const settingsByDiagram = new Map<string, CollectionSettings>()
 let pendingInstallationId: Promise<string> | undefined
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+    await promptForAutoStart(context)
+
     const base = vscode.extensions.getExtension<KlighdApi>(baseExtensionId)
     if (!base) {
         throw new Error('KLighD Diagrams must be installed to use KLighD Collection.')
@@ -84,7 +87,9 @@ async function handleCaptureMessage(
     let result: unknown
     let failure: string | undefined
     try {
-        if (value.kind === 'settings') {
+        if (value.kind === 'autoStart') {
+            result = vscode.workspace.getConfiguration('klighdCollection').get('autoStart', false)
+        } else if (value.kind === 'settings') {
             const settings = resolveSettings()
             rememberSettings(capture.diagramUri, settings)
             result = settings
@@ -187,7 +192,7 @@ function isCaptureRequest(value: unknown): value is CaptureRequest {
         typeof request.id === 'number' &&
         Number.isSafeInteger(request.id) &&
         typeof request.kind === 'string' &&
-        ['settings', 'register', 'batch'].includes(request.kind)
+        ['settings', 'autoStart', 'register', 'batch'].includes(request.kind)
     )
 }
 
@@ -208,4 +213,26 @@ function rememberSettings(diagramUri: string, settings: CollectionSettings): voi
         }
         settingsByDiagram.delete(oldest)
     }
+}
+
+async function promptForAutoStart(context: vscode.ExtensionContext): Promise<void> {
+    if (context.globalState.get<boolean>(autoStartPromptedKey)) {
+        return
+    }
+
+    const config = vscode.workspace.getConfiguration('klighdCollection')
+    if (config.inspect<boolean>('autoStart')?.globalValue !== undefined) {
+        await context.globalState.update(autoStartPromptedKey, true)
+        return
+    }
+
+    const choice = await vscode.window.showInformationMessage(
+        'When enabled, KLighD Telemetry starts interaction capture and uploads it to the configured collection server whenever you open a diagram. You can stop capture for an individual diagram and change this default at any time in Settings.',
+        'Enable by Default',
+        'Keep Off by Default'
+    )
+    if (choice) {
+        await config.update('autoStart', choice === 'Enable by Default', vscode.ConfigurationTarget.Global)
+    }
+    await context.globalState.update(autoStartPromptedKey, true)
 }

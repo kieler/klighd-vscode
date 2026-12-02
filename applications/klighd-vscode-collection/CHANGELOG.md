@@ -1,7 +1,9 @@
 # Change Log
 
-All notable changes to the KLighD Collection extension will be documented here.
+All notable changes to the KLighD Telemetry extension will be documented here.
 
 ## 0.1.0
 
-- Initial companion extension for opt-in KLighD diagram recording.
+- Rename the companion extension to KLighD Telemetry and update its icon.
+- Add a first-activation prompt and configurable automatic capture default.
+- Initial companion extension for KLighD diagram recording.

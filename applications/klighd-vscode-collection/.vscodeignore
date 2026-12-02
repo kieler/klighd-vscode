@@ -3,6 +3,7 @@
 node_modules/**
 src/**
 src-webview/**
+icon.svg
 out/**
 .gitignore
 *.ts

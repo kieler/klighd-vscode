@@ -1,7 +1,7 @@
 {
     "name": "klighd-vscode-collection",
-    "displayName": "KLighD Collection",
-    "description": "Optional, user-controlled interaction recording for KLighD diagrams",
+    "displayName": "KLighD Telemetry",
+    "description": "Optional interaction capture for KLighD diagrams",
     "version": "0.1.0",
     "publisher": "kieler",
     "author": "KIELER <kieler@rtsys.informatik.uni-kiel.de>",
@@ -27,8 +27,14 @@
     "main": "./dist/extension.js",
     "contributes": {
         "configuration": {
-            "title": "KLighD Collection",
+            "title": "KLighD Telemetry",
             "properties": {
+                "klighdCollection.autoStart": {
+                    "type": "boolean",
+                    "default": false,
+                    "scope": "application",
+                    "markdownDescription": "Automatically start capture when a KLighD diagram opens. You can still stop capture for the current diagram at any time. This setting applies again when the extension reloads or a diagram is reopened."
+                },
                 "klighdCollection.apiBaseUrl": {
                     "type": "string",
                     "default": "https://survey.rtsys.informatik.uni-kiel.de",
@@ -81,15 +87,15 @@
         }
     },
     "scripts": {
-        "clean": "rimraf dist klighd-vscode-collection.vsix",
+        "clean": "rimraf dist klighd-vscode-collection.vsix klighd-telemetry.vsix",
         "lint": "eslint .",
         "build": "webpack --mode production --devtool false",
         "watch": "webpack --watch --mode development",
-        "package": "vsce package --no-dependencies -o klighd-vscode-collection.vsix",
+        "package": "vsce package --no-dependencies -o klighd-telemetry.vsix",
         "predistribute": "yarn run package",
         "distribute": "yarn run distribute:vsce && yarn run distribute:ovsx",
-        "distribute:vsce": "vsce publish --packagePath klighd-vscode-collection.vsix",
-        "distribute:ovsx": "ovsx publish --trusted-publishing --yarn klighd-vscode-collection.vsix"
+        "distribute:vsce": "vsce publish --packagePath klighd-telemetry.vsix",
+        "distribute:ovsx": "ovsx publish --trusted-publishing --yarn klighd-telemetry.vsix"
     },
     "devDependencies": {
         "@kieler/klighd-instrumentation": "^0.8.1",

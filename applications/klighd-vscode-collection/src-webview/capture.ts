@@ -43,6 +43,7 @@ declare global {
 }
 
 const contributionId = 'kieler.klighd-vscode-collection'
+const autoStartRequestId = -1
 
 window.klighdCapture.registerProvider(contributionId, (capture) => {
     // The instrumentation adapter listens for raw message events. The base API
@@ -55,6 +56,12 @@ window.klighdCapture.registerProvider(contributionId, (capture) => {
     const diagramChanges = capture.onDiagramChanged(() => {
         stopCapture()
     })
+
+    requestAutoStart()
+        .then((enabled) => (enabled ? startCapture() : undefined))
+        .catch((error: unknown) => {
+            controls.setState('error', error instanceof Error ? error.message : 'Could not load capture settings.')
+        })
 
     async function startCapture(): Promise<void> {
         controls.setState('pending', 'Starting capture…')
@@ -76,6 +83,34 @@ window.klighdCapture.registerProvider(contributionId, (capture) => {
         } catch {
             controls.setState('error', 'Could not finish the capture upload.')
         }
+    }
+
+    async function requestAutoStart(): Promise<boolean> {
+        return new Promise((resolve, reject) => {
+            let listener: { dispose(): void }
+            const timeout = window.setTimeout(() => {
+                listener.dispose()
+                reject(new Error('Could not load the default capture setting.'))
+            }, 15_000)
+            listener = capture.onMessage((message) => {
+                const reply = message as { type?: string; id?: number; result?: unknown; error?: string }
+                if (reply?.type !== 'klighdInstrumentation.reply' || reply.id !== autoStartRequestId) {
+                    return
+                }
+                window.clearTimeout(timeout)
+                listener.dispose()
+                if (reply.error) {
+                    reject(new Error(reply.error))
+                } else {
+                    resolve(reply.result === true)
+                }
+            })
+            capture.postMessage({
+                type: 'klighdInstrumentation.request',
+                id: autoStartRequestId,
+                kind: 'autoStart',
+            })
+        })
     }
 
     return () => {

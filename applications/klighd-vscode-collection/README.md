@@ -1,13 +1,16 @@
-# KLighD Collection for Visual Studio Code
+# KLighD Telemetry for Visual Studio Code
 
-KLighD Collection is an optional companion to [KLighD Diagrams](../klighd-vscode). It adds explicit
-Start Capture and Stop Capture controls to KLighD diagrams and sends recorded interactions to the
-configured Exeter-compatible collection API. Capture controls and opt-in behavior belong to this
+KLighD Telemetry is an optional companion to [KLighD Diagrams](../klighd-vscode). It adds Start
+Capture and Stop Capture controls to KLighD diagrams and sends recorded interactions to the
+configured Exeter-compatible collection API. Capture controls and capture defaults belong to this
 companion; the instrumentation package provides the recorder and transport adapter.
 
-Capture is idle until the user starts it from a diagram. Use the `klighdCollection.apiBaseUrl`
-setting to choose the collection server. The remaining `klighdCollection.*` settings control request
-timeouts, heartbeat events, and upload batching.
+On first activation, KLighD Telemetry asks whether capture should start automatically when a diagram
+opens. This can be changed at any time with `klighdCollection.autoStart`. Turning capture off in a
+diagram stops only that capture; the configured default applies again when the extension reloads or
+the diagram is reopened. Use `klighdCollection.apiBaseUrl` to choose the collection server. The
+remaining `klighdCollection.*` settings control request timeouts, heartbeat events, and upload
+batching.
 
 Install this extension alongside **KLighD Diagrams**. It declares the base extension as a dependency
 and registers its webview contribution through the base extension API. Removing or disabling this
