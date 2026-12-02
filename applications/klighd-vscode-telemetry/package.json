@@ -1,5 +1,5 @@
 {
-    "name": "klighd-vscode-collection",
+    "name": "klighd-vscode-telemetry",
     "displayName": "KLighD Telemetry",
     "description": "Optional interaction capture for KLighD diagrams",
     "version": "0.1.0",
@@ -29,54 +29,54 @@
         "configuration": {
             "title": "KLighD Telemetry",
             "properties": {
-                "klighdCollection.autoStart": {
+                "klighdTelemetry.autoStart": {
                     "type": "boolean",
                     "default": false,
                     "scope": "application",
                     "markdownDescription": "Automatically start capture when a KLighD diagram opens. You can still stop capture for the current diagram at any time. This setting applies again when the extension reloads or a diagram is reopened."
                 },
-                "klighdCollection.apiBaseUrl": {
+                "klighdTelemetry.apiBaseUrl": {
                     "type": "string",
                     "default": "https://survey.rtsys.informatik.uni-kiel.de",
                     "scope": "application",
-                    "description": "Base URL of the Exeter-compatible collection API. Recording begins only when you start it in a diagram."
+                    "description": "Base URL of the Exeter-compatible telemetry API. Captured events are sent here when recording is started manually or klighdTelemetry.autoStart is enabled."
                 },
-                "klighdCollection.requestTimeoutMs": {
+                "klighdTelemetry.requestTimeoutMs": {
                     "type": "integer",
                     "minimum": 1,
                     "default": 10000,
                     "scope": "application",
                     "description": "Timeout in milliseconds for registration and batch upload requests."
                 },
-                "klighdCollection.heartbeatIntervalMs": {
+                "klighdTelemetry.heartbeatIntervalMs": {
                     "type": "integer",
                     "minimum": 1,
                     "default": 5000,
                     "scope": "application",
                     "description": "Milliseconds between heartbeat events while recording."
                 },
-                "klighdCollection.batchUpload.flushIntervalMs": {
+                "klighdTelemetry.batchUpload.flushIntervalMs": {
                     "type": "integer",
                     "minimum": 1,
                     "default": 5000,
                     "scope": "application",
                     "description": "Milliseconds between attempts to flush buffered events."
                 },
-                "klighdCollection.batchUpload.maxEventsPerBatch": {
+                "klighdTelemetry.batchUpload.maxEventsPerBatch": {
                     "type": "integer",
                     "minimum": 1,
                     "default": 100,
                     "scope": "application",
                     "description": "Number of buffered events that triggers a batch upload."
                 },
-                "klighdCollection.batchUpload.minimumRetryDelayMs": {
+                "klighdTelemetry.batchUpload.minimumRetryDelayMs": {
                     "type": "integer",
                     "minimum": 1,
                     "default": 5000,
                     "scope": "application",
                     "description": "Initial retry delay in milliseconds before random variation is applied."
                 },
-                "klighdCollection.batchUpload.maximumRetryDelayMs": {
+                "klighdTelemetry.batchUpload.maximumRetryDelayMs": {
                     "type": "integer",
                     "minimum": 1,
                     "default": 60000,
@@ -87,7 +87,7 @@
         }
     },
     "scripts": {
-        "clean": "rimraf dist klighd-vscode-collection.vsix klighd-telemetry.vsix",
+        "clean": "rimraf dist klighd-telemetry.vsix",
         "lint": "eslint .",
         "build": "webpack --mode production --devtool false",
         "watch": "webpack --watch --mode development",

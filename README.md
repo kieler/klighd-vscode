@@ -17,7 +17,7 @@ related, web-based packages. The packages are separated in two types:
 | [@kieler/klighd-interactive](./packages/klighd-interactive)         | library     | Support module for `klighd-core` to interactively apply constraints to the diagram.                                                                                      |
 | [@kieler/klighd-cli](./applications/klighd-cli)                     | application | CLI and web-server to visualize diagrams in the browser using klighd-core`.                                                                                              |
 | [klighd-vscode](./applications/klighd-vscode)                       | application | Visual Studio Code extension that uses `klighd-core` to add diagram support to VS Code. Should be used by other extensions to visualize their KLighD generated diagrams. |
-| [klighd-vscode-collection](./applications/klighd-vscode-collection) | application | Optional companion extension that adds user-controlled interaction recording to KLighD diagrams. Requires `klighd-vscode`.                                               |
+| [KLighD Telemetry](./applications/klighd-vscode-telemetry)          | application | Optional companion extension that captures and uploads interactions with KLighD diagrams. Requires `klighd-vscode`.                                                         |
 
 ## KlighD Release Mapping
 
@@ -134,12 +134,12 @@ following steps have are required to start developing.
 1. Run `yarn package`
 1. Run `code --install-extension applications/klighd-vscode/klighd-vscode.vsix`
 
-### Locally install KLighD Collection
+### Locally install KLighD Telemetry
 
-KLighD Collection installs separately from the base diagram extension and requires it as an
-extension dependency. It only records after the user starts capture from a diagram.
+KLighD Telemetry installs separately from the base diagram extension and requires it as an extension
+dependency. Capture can start from the diagram controls or automatically, based on the user's setting.
 
 1. Fulfill the requirements above.
 1. Run `yarn` in the monorepo root to install all dependencies (if not already done).
-1. Run `yarn package`.
-1. Run `code --install-extension applications/klighd-vscode-collection/klighd-vscode-collection.vsix`.
+1. Run `yarn package` to build and package all monorepo workspaces.
+1. Run `code --install-extension applications/klighd-vscode-telemetry/klighd-telemetry.vsix`.

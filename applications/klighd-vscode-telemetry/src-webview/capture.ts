@@ -42,7 +42,7 @@ declare global {
     }
 }
 
-const contributionId = 'kieler.klighd-vscode-collection'
+const contributionId = 'kieler.klighd-vscode-telemetry'
 const autoStartRequestId = -1
 
 window.klighdCapture.registerProvider(contributionId, (capture) => {

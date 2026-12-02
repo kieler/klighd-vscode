@@ -16,15 +16,15 @@
  */
 import { randomUUID } from 'node:crypto'
 import * as vscode from 'vscode'
-import type { CaptureMessageContext, KlighdApi } from './base-api'
+import type { CaptureMessageContext, KlighdApi } from './klighd-diagrams-api'
 
 const baseExtensionId = 'kieler.klighd-vscode'
-const contributionId = 'kieler.klighd-vscode-collection'
-const installationIdKey = 'collection.installationId'
+const contributionId = 'kieler.klighd-vscode-telemetry'
+const installationIdKey = 'telemetry.installationId'
 const autoStartPromptedKey = 'telemetry.autoStartPrompted'
 const defaultApiBaseUrl = 'https://survey.rtsys.informatik.uni-kiel.de'
 
-interface CollectionSettings {
+interface TelemetrySettings {
     apiBaseUrl: string
     requestTimeoutMs: number
     heartbeatIntervalMs: number
@@ -43,7 +43,7 @@ interface CaptureRequest {
     data?: unknown
 }
 
-const settingsByDiagram = new Map<string, CollectionSettings>()
+const settingsByDiagram = new Map<string, TelemetrySettings>()
 let pendingInstallationId: Promise<string> | undefined
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -51,7 +51,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     const base = vscode.extensions.getExtension<KlighdApi>(baseExtensionId)
     if (!base) {
-        throw new Error('KLighD Diagrams must be installed to use KLighD Collection.')
+        throw new Error('KLighD Diagrams must be installed to use KLighD Telemetry.')
     }
 
     const api = await base.activate()
@@ -88,7 +88,7 @@ async function handleCaptureMessage(
     let failure: string | undefined
     try {
         if (value.kind === 'autoStart') {
-            result = vscode.workspace.getConfiguration('klighdCollection').get('autoStart', false)
+            result = vscode.workspace.getConfiguration('klighdTelemetry').get('autoStart', false)
         } else if (value.kind === 'settings') {
             const settings = resolveSettings()
             rememberSettings(capture.diagramUri, settings)
@@ -109,7 +109,7 @@ async function handleCaptureMessage(
             result = { status: response.status, body: await response.text() }
         }
     } catch (error) {
-        failure = error instanceof Error ? error.message : 'The collection request failed.'
+        failure = error instanceof Error ? error.message : 'The telemetry request failed.'
     }
 
     await capture.postMessage({
@@ -120,15 +120,15 @@ async function handleCaptureMessage(
     })
 }
 
-function resolveSettings(): CollectionSettings {
-    const config = vscode.workspace.getConfiguration('klighdCollection')
+function resolveSettings(): TelemetrySettings {
+    const config = vscode.workspace.getConfiguration('klighdTelemetry')
     const apiBaseUrl = config.get('apiBaseUrl', defaultApiBaseUrl).trim().replace(/\/+$/, '')
-    if (!isCollectionUrl(apiBaseUrl)) {
-        throw new Error('Set a valid HTTP(S) API Base URL in KLighD Collection settings, then reopen the diagram.')
+    if (!isApiBaseUrl(apiBaseUrl)) {
+        throw new Error('Set a valid HTTP(S) API Base URL in KLighD Telemetry settings, then reopen the diagram.')
     }
 
     const requestTimeoutMs = config.get<number>('requestTimeoutMs', 10_000)
-    const settings: CollectionSettings = {
+    const settings: TelemetrySettings = {
         apiBaseUrl,
         requestTimeoutMs,
         heartbeatIntervalMs: config.get<number>('heartbeatIntervalMs', 5_000),
@@ -167,7 +167,7 @@ async function addInstallationId(value: unknown, context: vscode.ExtensionContex
     return { ...data, externalParticipantId }
 }
 
-function isCollectionUrl(value: string): boolean {
+function isApiBaseUrl(value: string): boolean {
     try {
         const url = new URL(value)
         return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash
@@ -198,12 +198,12 @@ function isCaptureRequest(value: unknown): value is CaptureRequest {
 
 function requireObject(value: unknown): Record<string, unknown> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        throw new TypeError('The collection request payload must be an object.')
+        throw new TypeError('The telemetry request payload must be an object.')
     }
     return value as Record<string, unknown>
 }
 
-function rememberSettings(diagramUri: string, settings: CollectionSettings): void {
+function rememberSettings(diagramUri: string, settings: TelemetrySettings): void {
     settingsByDiagram.delete(diagramUri)
     settingsByDiagram.set(diagramUri, settings)
     while (settingsByDiagram.size > 32) {
@@ -220,7 +220,7 @@ async function promptForAutoStart(context: vscode.ExtensionContext): Promise<voi
         return
     }
 
-    const config = vscode.workspace.getConfiguration('klighdCollection')
+    const config = vscode.workspace.getConfiguration('klighdTelemetry')
     if (config.inspect<boolean>('autoStart')?.globalValue !== undefined) {
         await context.globalState.update(autoStartPromptedKey, true)
         return
