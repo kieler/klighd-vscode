@@ -2,7 +2,7 @@
     "name": "klighd-vscode-telemetry",
     "displayName": "KLighD Telemetry",
     "description": "Optional interaction capture for KLighD diagrams",
-    "version": "0.1.0",
+    "version": "0.8.1",
     "publisher": "kieler",
     "author": "KIELER <kieler@rtsys.informatik.uni-kiel.de>",
     "icon": "icon.png",
