@@ -26,7 +26,6 @@ const defaultApiBaseUrl = 'https://survey.rtsys.informatik.uni-kiel.de'
 
 interface TelemetrySettings {
     apiBaseUrl: string
-    stimulusId?: string
     externalSessionId?: string
     requestTimeoutMs: number
     heartbeatIntervalMs: number
@@ -132,7 +131,6 @@ function resolveSettings(): TelemetrySettings {
     const requestTimeoutMs = config.get<number>('requestTimeoutMs', 10_000)
     const settings: TelemetrySettings = {
         apiBaseUrl,
-        stimulusId: config.get<string>('stimulusId', '').trim() || undefined,
         externalSessionId: config.get<string>('externalSessionId', '').trim() || undefined,
         requestTimeoutMs,
         heartbeatIntervalMs: config.get<number>('heartbeatIntervalMs', 5_000),

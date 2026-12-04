@@ -41,12 +41,6 @@
                     "scope": "application",
                     "description": "Base URL of the Exeter-compatible telemetry API. Captured events are sent here when recording is started manually or klighdTelemetry.autoStart is enabled."
                 },
-                "klighdTelemetry.stimulusId": {
-                    "type": "string",
-                    "default": "",
-                    "scope": "application",
-                    "description": "Optional Exeter stimulus UUID. Leave blank unless recordings should be linked to an existing Exeter study stimulus."
-                },
                 "klighdTelemetry.externalSessionId": {
                     "type": "string",
                     "default": "",
