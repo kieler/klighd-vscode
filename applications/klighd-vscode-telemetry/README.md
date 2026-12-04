@@ -2,13 +2,17 @@
 
 KLighD Telemetry is an optional companion to [KLighD Diagrams](../klighd-vscode). It adds Start
 Capture and Stop Capture controls to KLighD diagrams and sends recorded interactions to the
-configured Exeter-compatible collection API. Capture controls and capture defaults belong to this
-companion; the instrumentation package provides the recorder and transport adapter.
+configured [Exeter](https://github.com/kieler/exeter) collection API. Exeter's
+[collection server](https://github.com/kieler/exeter/tree/main/apps/exeter-server) receives and
+stores the captured event batches. Capture controls and capture defaults belong to this companion;
+the instrumentation package provides the recorder and transport adapter.
 
 On first activation, KLighD Telemetry asks whether capture should start automatically when a diagram
 opens. This can be changed at any time with `klighdTelemetry.autoStart`. Turning capture off in a
 diagram stops only that capture; the configured default applies again when the extension reloads or
-the diagram is reopened. Use `klighdTelemetry.apiBaseUrl` to choose the collection server. The
+the diagram is reopened. Use `klighdTelemetry.apiBaseUrl` to choose the collection server. To
+associate recordings with a study, enter the stimulus UUID supplied by the study organizer in
+`klighdTelemetry.stimulusId`; it is blank by default, which keeps captures standalone. The
 remaining `klighdTelemetry.*` settings control request timeouts, heartbeat events, and upload
 batching.
 
