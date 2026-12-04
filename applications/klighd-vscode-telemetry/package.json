@@ -45,7 +45,13 @@
                     "type": "string",
                     "default": "",
                     "scope": "application",
-                    "description": "Optional Exeter stimulus UUID supplied by the study organizer. Set this to associate recorded sessions with a study stimulus; leave blank for standalone captures."
+                    "description": "Optional Exeter stimulus UUID. Leave blank unless recordings should be linked to an existing Exeter study stimulus."
+                },
+                "klighdTelemetry.externalSessionId": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "application",
+                    "description": "Optional external session identifier supplied by the study organizer for later data association. This is not an Exeter stimulus ID."
                 },
                 "klighdTelemetry.requestTimeoutMs": {
                     "type": "integer",

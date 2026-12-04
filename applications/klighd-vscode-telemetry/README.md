@@ -10,11 +10,13 @@ the instrumentation package provides the recorder and transport adapter.
 On first activation, KLighD Telemetry asks whether capture should start automatically when a diagram
 opens. This can be changed at any time with `klighdTelemetry.autoStart`. Turning capture off in a
 diagram stops only that capture; the configured default applies again when the extension reloads or
-the diagram is reopened. Use `klighdTelemetry.apiBaseUrl` to choose the collection server. To
-associate recordings with a study, enter the stimulus UUID supplied by the study organizer in
-`klighdTelemetry.stimulusId`; it is blank by default, which keeps captures standalone. The
-remaining `klighdTelemetry.*` settings control request timeouts, heartbeat events, and upload
-batching.
+the diagram is reopened. Use `klighdTelemetry.apiBaseUrl` to choose the collection server. For later
+data association, enter the identifier supplied by the study organizer in
+`klighdTelemetry.externalSessionId`. Exeter stores it as the external session ID and displays it in
+the session list. This identifier does not need a corresponding Exeter stimulus. Leave
+`klighdTelemetry.stimulusId` blank unless the recording should be linked to an existing Exeter
+stimulus. The remaining `klighdTelemetry.*` settings control request timeouts, heartbeat events, and
+upload batching.
 
 Install this extension alongside **KLighD Diagrams**. It declares the base extension as a dependency
 and registers its webview contribution through the base extension API. Removing or disabling this
