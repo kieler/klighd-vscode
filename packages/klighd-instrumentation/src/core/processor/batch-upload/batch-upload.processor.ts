@@ -67,7 +67,7 @@ export class BatchUploadProcessor implements Processor {
             this.flushAndProcess().catch(() => undefined)
         }, this.config.flushIntervalMs)
 
-        // If we're not in a browser contect (e.g. CLI / tests) make sure this
+        // If we're not in a browser context (e.g. CLI / tests) make sure this
         // timer is not keeping the event loop running unnecessarily (a.k.a. mark it as "unimportant").
         if (typeof this.flushTimer === 'object' && 'unref' in this.flushTimer) {
             this.flushTimer.unref()
@@ -78,21 +78,22 @@ export class BatchUploadProcessor implements Processor {
     }
 
     /**
-     * Static factory method to create an instace of a batch upload processor.
+     * Static factory method to create an instance of a batch upload processor.
      */
     static async create(
         sessionId: string,
         apiBaseUrl: string,
         config: BatchUploadConfiguration,
         clock: Clock,
-        httpClient: HttpClient
+        httpClient: HttpClient,
+        databaseName?: string
     ): Promise<BatchUploadProcessor> {
         // We start with an in-memory batch upload storage, which "always" works
         let store: BatchUploadStore = new InMemoryBatchUploadStore(clock, sessionId)
 
         try {
             // If we can, we want to create a store that uses IndexedDB for robustness
-            store = await IndexedDbBatchUploadStore.open(clock, sessionId, config.flushIntervalMs * 2)
+            store = await IndexedDbBatchUploadStore.open(clock, sessionId, config.flushIntervalMs * 2, databaseName)
         } catch {
             // If that does not work, we simply keep using the in-memory implementation.
             // Todo: Use "Logger" service (yet to build) which logs problem to console.error() and potentially
@@ -134,11 +135,12 @@ export class BatchUploadProcessor implements Processor {
         this.disposed = true
         clearInterval(this.flushTimer)
 
-        await this.queueOperation(async () => {
-            await this.sealActiveBatch()
-        })
-
-        await this.processPendingBatches()
+        try {
+            await this.queueOperation(() => this.sealActiveBatch())
+            await this.processPendingBatches()
+        } finally {
+            this.store.close?.()
+        }
     }
 
     /**

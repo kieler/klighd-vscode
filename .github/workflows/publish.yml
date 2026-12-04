@@ -8,7 +8,7 @@ on:
         types: [published]
 jobs:
     distribute:
-        name: "Distribute VSCode extension"
+        name: 'Distribute VSCode extension'
         runs-on: ubuntu-latest
         permissions:
             id-token: write
@@ -22,7 +22,7 @@ jobs:
                   key: ${{ runner.os }}-node-modules-${{ hashFiles('**/yarn.lock') }}
             - uses: actions/setup-node@v6
               with:
-                  node-version: "24.x"
+                  node-version: '24.x'
                   registry-url: 'https://registry.npmjs.org'
                   scope: '@kieler'
             - run: yarn
@@ -44,7 +44,7 @@ jobs:
               run: npm publish
               working-directory: ./packages/klighd-instrumentation
     release-assets:
-        name: "Add assets to release"
+        name: 'Add assets to release'
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -53,7 +53,7 @@ jobs:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6
               with:
-                  node-version: "24.x"
+                  node-version: '24.x'
             - run: yarn
             - run: yarn package
 
@@ -63,6 +63,7 @@ jobs:
               run: |
                   gh release upload ${{ github.event.release.tag_name }} \
                     ./applications/klighd-vscode/klighd-vscode.vsix \
+                    ./applications/klighd-vscode-telemetry/klighd-telemetry.vsix \
                     ./applications/klighd-cli/bin/klighd-linux \
                     ./applications/klighd-cli/bin/klighd-macos \
                     ./applications/klighd-cli/bin/klighd-win.exe \

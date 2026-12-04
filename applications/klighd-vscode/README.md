@@ -9,9 +9,9 @@
 
 This extension visualizes generated KLighD diagrams for other extensions. Some notable features are:
 
--   Open a diagram for a file in your language
--   Export diagrams as SVG
--   Interactively explore the visualized diagram
+- Open a diagram for a file in your language
+- Export diagrams as SVG
+- Interactively explore the visualized diagram
 
 ## Requirements
 
@@ -93,6 +93,72 @@ export async function activate(context: vscode.ExtensionContext) {
 }
 ```
 
+### Adding a capture contribution
+
+A companion extension can register a webview bundle with the KLighD extension API. The base extension
+loads that bundle into each diagram webview and provides a message bridge to the companion's
+extension host. Capture code remains opt-in: the companion decides when to start and stop recording.
+
+The companion should declare `kieler.klighd-vscode` in `extensionDependencies`. Its extension-host
+code can register a contribution like this:
+
+```typescript
+interface KlighdApi {
+    apiVersion: 1
+    registerCaptureContribution(contribution: {
+        id: string
+        extensionUri: vscode.Uri
+        scriptPath: string
+        onMessage(
+            message: unknown,
+            context: {
+                diagramUri: string
+            postMessage(message: unknown): PromiseLike<boolean>
+            }
+        ): void | Promise<void>
+    }): vscode.Disposable
+}
+
+const base = vscode.extensions.getExtension<KlighdApi>('kieler.klighd-vscode')
+if (!base) {
+    throw new Error('KLighD Diagrams is not installed.')
+}
+const api = await base.activate()
+if (api.apiVersion !== 1) {
+    throw new Error(`Unsupported KLighD capture API version: ${api.apiVersion}`)
+}
+
+context.subscriptions.push(
+    api.registerCaptureContribution({
+        id: 'kieler.example-collection',
+        extensionUri: context.extensionUri,
+        scriptPath: 'dist/capture-webview.js',
+        onMessage(message, capture) {
+            // Handle collection settings, registration, and uploads here.
+            // Use capture.postMessage(...) to reply to the webview bundle.
+            void message
+            void capture.diagramUri
+        },
+    })
+)
+```
+
+The bundle is loaded after the KLighD webview bootstrap and registers its provider through
+`window.klighdCapture`. The provider receives the current diagram URI, the Sprotty container as an
+opaque value, binding identifiers from the base extension's Sprotty runtime, and `postMessage` /
+`onMessage` methods for its host bridge, plus `onAction` to observe dispatched Sprotty actions. Use
+the supplied binding identifiers when adding services to the container; Sprotty uses symbols that
+are local to each bundled copy of the package. The provider can subscribe to `onDiagramChanged` to
+stop or update a recording when the webview switches diagrams. Returning a cleanup function stops
+the provider when the webview is disposed or the contribution is removed.
+
+The telemetry extension implements its VS Code webview adapter and capture controls within its own
+bundle. The instrumentation package provides the recording primitives; other companion extensions
+can implement their own adapter using those primitives and the provider context described above.
+
+The API shape is declared in `src/capture-api.ts`; webview-side context and lifecycle behavior are
+implemented in `src-webview/capture-contributions.ts`.
+
 ### Intercepting Messages
 
 The KLighD diagram extension provides the option to intercept diagram actions that are about to be
@@ -128,8 +194,8 @@ vscode.commands.executeCommand("klighd-vscode.dispatchAction", action: Action)
 
 ## Known Issues
 
--   Currently, only at most one extension that depends on `kieler.klighd-vscode` can be activated at
-    the same time. This causes problems if a workspace opens multiple files that are handled by
-    different KLighD dependent extensions. This issue is tracked
-    [here](https://github.com/kieler/klighd-vscode/issues/6).
--   See [here](https://github.com/kieler/klighd-vscode/issues) for further issues.
+- Currently, only at most one extension that depends on `kieler.klighd-vscode` can be activated at
+  the same time. This causes problems if a workspace opens multiple files that are handled by
+  different KLighD dependent extensions. This issue is tracked
+  [here](https://github.com/kieler/klighd-vscode/issues/6).
+- See [here](https://github.com/kieler/klighd-vscode/issues) for further issues.

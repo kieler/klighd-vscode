@@ -16,13 +16,21 @@
  */
 import 'reflect-metadata'
 import { Action } from 'sprotty-protocol'
-import { SprottyDiagramIdentifier, WebviewEndpoint, serializeUri } from 'sprotty-vscode'
+import {
+    createFileUri,
+    createWebviewHtml,
+    createWebviewTitle,
+    SprottyDiagramIdentifier,
+    WebviewEndpoint,
+    serializeUri,
+} from 'sprotty-vscode'
 import { LspWebviewEndpoint, LspWebviewPanelManager, LspWebviewPanelManagerOptions } from 'sprotty-vscode/lib/lsp'
 import { addLspLabelEditActionHandler, addWorkspaceEditActionHandler } from 'sprotty-vscode/lib/lsp/editing'
 import * as vscode from 'vscode'
 import { contextKeys } from './constants'
 import { StorageService } from './storage/storage-service'
 import { KlighDWebviewEndpoint } from './webview-endpoint'
+import { CaptureContributionRegistry } from './capture-contributions'
 
 /**
  * Callback provided for other extension to register an {@link ActionHandler}.
@@ -46,7 +54,8 @@ export class KLighDWebviewPanelManager extends LspWebviewPanelManager {
     constructor(
         options: LspWebviewPanelManagerOptions,
         storageService: StorageService,
-        actionHandlers: { kind: string; actionHandler: ActionHandlerCallback }[]
+        actionHandlers: { kind: string; actionHandler: ActionHandlerCallback }[],
+        private readonly captureContributions: CaptureContributionRegistry
     ) {
         super(options)
         this.storageService = storageService
@@ -84,8 +93,8 @@ export class KLighDWebviewPanelManager extends LspWebviewPanelManager {
     }
 
     protected override createEndpoint(identifier: SprottyDiagramIdentifier): LspWebviewEndpoint {
-        // const endpoint = super.createEndpoint(identifier);
         const webviewContainer = this.createWebview(identifier)
+        this.captureContributions.attach(webviewContainer, identifier)
         const participant = this.messenger.registerWebviewPanel(webviewContainer)
         const endpoint = new KlighDWebviewEndpoint({
             languageClient: this.languageClient,
@@ -103,6 +112,28 @@ export class KLighDWebviewPanelManager extends LspWebviewPanelManager {
         }
         // endpoint.
         return endpoint as unknown as LspWebviewEndpoint
+    }
+
+    /** Creates the standard KLighD webview and grants registered companions access to their own bundle. */
+    protected override createWebview(identifier: SprottyDiagramIdentifier): vscode.WebviewPanel {
+        const extensionPath = this.options.extensionUri.fsPath
+        const title = createWebviewTitle(identifier)
+        const panel = vscode.window.createWebviewPanel(
+            identifier.diagramType || 'diagram',
+            title,
+            vscode.ViewColumn.Beside,
+            {
+                localResourceRoots: this.options.localResourceRoots ?? [createFileUri(extensionPath, 'pack')],
+                enableScripts: true,
+                retainContextWhenHidden: true,
+            }
+        )
+        const scriptUri = createFileUri(extensionPath, 'pack', 'webview.js')
+        panel.webview.html = createWebviewHtml(identifier, panel, { scriptUri, title }).replace(
+            `style-src 'unsafe-inline' ${panel.webview.cspSource};`,
+            `style-src 'unsafe-inline' ${panel.webview.cspSource}; font-src ${panel.webview.cspSource} data:;`
+        )
+        return panel
     }
 
     protected override didCloseWebview(endpoint: WebviewEndpoint): void {
