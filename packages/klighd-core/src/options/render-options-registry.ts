@@ -640,11 +640,10 @@ export class RenderOptionsRegistry extends Registry {
                 continue
             }
 
-            const originalInitialValue = option.initialValue
             option.initialValue = value
             const hasPersistedValue =
                 persistedData !== undefined && Object.prototype.hasOwnProperty.call(persistedData, id)
-            if (!hasPersistedValue || Object.is(persistedData[id], originalInitialValue)) {
+            if (!hasPersistedValue) {
                 option.currentValue = value
             }
         }
@@ -681,9 +680,27 @@ export class RenderOptionsRegistry extends Registry {
     }
 
     get allRenderOptions(): RenderOption[] {
-        return Array.from(this._renderOptions.values()).filter((option) =>
-            isOptionVisible(this.optionsConfiguration?.render, option.id)
-        )
+        const configuration = this.optionsConfiguration?.render
+        const options = Array.from(this._renderOptions.values())
+        const visibleIds = new Set<string>()
+        for (const option of options) {
+            if (!isOptionVisible(configuration, option.id)) continue
+
+            // Include the path to each visible option so the renderer can reach it.
+            // A blacklisted category hides its entire subtree.
+            const path = new Set([option.id])
+            let categoryId = option.renderCategory
+            while (categoryId !== undefined) {
+                const category = this._renderOptions.get(categoryId)
+                if (!category || configuration?.blacklist?.includes(categoryId) || path.has(categoryId)) break
+                path.add(categoryId)
+                categoryId = category.renderCategory
+            }
+            if (categoryId === undefined) {
+                path.forEach((id) => visibleIds.add(id))
+            }
+        }
+        return options.filter((option) => visibleIds.has(option.id))
     }
 
     getValue(Option: RenderOptionType): any | undefined {
@@ -702,8 +719,10 @@ function isValidRenderDefault(option: RenderOption, value: unknown): boolean {
             return typeof value === 'boolean'
         case TransformationOptionType.CHOICE:
             return option.values?.some((choice) => Object.is(choice, value)) ?? false
-        case TransformationOptionType.RANGE:
-            return typeof value === 'number' && Number.isFinite(value)
+        case TransformationOptionType.RANGE: {
+            const { range } = option as RangeOption
+            return typeof value === 'number' && Number.isFinite(value) && value >= range.first && value <= range.second
+        }
         case TransformationOptionType.TEXT:
             return typeof value === 'string'
         case TransformationOptionType.SEPARATOR:

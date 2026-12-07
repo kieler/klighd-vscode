@@ -47,8 +47,11 @@ The `render` group can define a `whitelist`, a `blacklist`, and `defaults`, keye
 ```
 
 A whitelist limits which render options are eligible to appear in the sidebar. If you omit it, the usual sidebar
-visibility rules apply. A blacklist hides the listed options, even if they are also whitelisted. In this example,
+visibility rules apply. Parent categories are included automatically for whitelisted options. A blacklist hides the
+listed options, even if they are also whitelisted. Blacklisting a category hides its children. In this example,
 Smart Zoom remains available and starts off when there is no saved value, while Paper Shadows is hidden.
+Saved values take precedence over configured defaults. Unknown option IDs in `defaults` and invalid default values,
+such as numbers outside a slider's range, are ignored with a browser console warning.
 
 To try the configured defaults with a clean slate, open the diagram with `--clear`. This clears the viewer's saved
 data for that browser origin, including saved option values. When you open a diagram with `--clear`, the CLI adds

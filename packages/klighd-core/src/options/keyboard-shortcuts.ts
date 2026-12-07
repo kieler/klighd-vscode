@@ -39,12 +39,9 @@ export function handleShortcut(
     const matchesModifier =
         shortcut.modifier === 'primary'
             ? (event.ctrlKey || event.metaKey) && !event.altKey
-            : event.ctrlKey && event.altKey
-    if (
-        !matchesModifier ||
-        event.key.toLowerCase() !== shortcut.key ||
-        !isOptionVisible(configuration?.keyboardShortcuts, id)
-    ) {
+            : event.ctrlKey && event.altKey && !event.shiftKey
+    const key = shortcut.modifier === 'primary' ? event.key.toLowerCase() : event.key
+    if (!matchesModifier || key !== shortcut.key || !isOptionVisible(configuration?.keyboardShortcuts, id)) {
         return false
     }
 
