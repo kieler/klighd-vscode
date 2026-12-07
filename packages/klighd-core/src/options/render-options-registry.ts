@@ -633,11 +633,11 @@ export class RenderOptionsRegistry extends Registry {
             return
         }
 
-        for (const [id, value] of Object.entries(defaults.defaults)) {
+        Object.entries(defaults.defaults).forEach(([id, value]) => {
             const option = this._renderOptions.get(id)
             if (!option || !isValidRenderDefault(option, value)) {
                 console.warn(`Ignoring invalid default for render option "${id}".`)
-                continue
+                return
             }
 
             option.initialValue = value
@@ -646,7 +646,7 @@ export class RenderOptionsRegistry extends Registry {
             if (!hasPersistedValue) {
                 option.currentValue = value
             }
-        }
+        })
         this.notifyListeners()
     }
 
@@ -683,8 +683,8 @@ export class RenderOptionsRegistry extends Registry {
         const configuration = this.optionsConfiguration?.render
         const options = Array.from(this._renderOptions.values())
         const visibleIds = new Set<string>()
-        for (const option of options) {
-            if (!isOptionVisible(configuration, option.id)) continue
+        options.forEach((option) => {
+            if (!isOptionVisible(configuration, option.id)) return
 
             // Include the path to each visible option so the renderer can reach it.
             // A blacklisted category hides its entire subtree.
@@ -699,7 +699,7 @@ export class RenderOptionsRegistry extends Registry {
             if (categoryId === undefined) {
                 path.forEach((id) => visibleIds.add(id))
             }
-        }
+        })
         return options.filter((option) => visibleIds.has(option.id))
     }
 

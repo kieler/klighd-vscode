@@ -18,13 +18,13 @@
 /** @jsx html */
 /* global KeyboardEvent, document, HTMLElement, MouseEvent, HTMLInputElement, requestAnimationFrame */
 import { injectable, inject, optional } from 'inversify'
-import { DISymbol } from '../di.symbols'
-import { handleShortcut, shortcutTitle } from '../options/keyboard-shortcuts'
-import type { OptionsConfiguration } from '../options/options-configuration'
 import { VNode } from 'snabbdom'
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { html, IActionDispatcher, TYPES } from 'sprotty'
 import { FitToScreenAction, SelectAction } from 'sprotty-protocol'
+import { DISymbol } from '../di.symbols'
+import { handleShortcut, shortcutTitle } from '../options/keyboard-shortcuts'
+import type { OptionsConfiguration } from '../options/options-configuration'
 import { ClearHighlightsAction, SearchAction, UpdateHighlightsAction } from './searchbar-actions'
 import { SearchBar } from './searchbar'
 import { SearchResult } from './search-results'

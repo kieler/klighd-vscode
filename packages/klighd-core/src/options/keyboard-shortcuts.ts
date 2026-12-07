@@ -15,6 +15,8 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
+/* global KeyboardEvent */
+
 import { isOptionVisible, type OptionsConfiguration } from './options-configuration'
 
 /** Define diagram feature shortcuts here and invoke them through handleShortcut.
