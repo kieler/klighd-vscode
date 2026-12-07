@@ -19,13 +19,15 @@
 /* global HTMLElement */
 /* global document */
 /* global window */
-import { inject, postConstruct } from 'inversify'
+import { inject, postConstruct, optional } from 'inversify'
 import { VNode } from 'snabbdom'
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { AbstractUIExtension, html, IActionDispatcher, Patcher, PatcherProvider, TYPES } from 'sprotty'
 import { RetrieveTagsAction, ShowSearchBarAction, ToggleSearchBarAction } from './searchbar-actions'
 import { SearchBarPanel } from './searchbar-panel'
+import { handleShortcut } from '../options/keyboard-shortcuts'
 import { SetRenderOptionAction } from '../options/actions'
+import type { OptionsConfiguration } from '../options/options-configuration'
 import { RenderOptionsRegistry, SearchBarVisibleOption } from '../options/render-options-registry'
 import { DISymbol } from '../di.symbols'
 
@@ -43,6 +45,8 @@ export class SearchBar extends AbstractUIExtension {
     @inject(TYPES.PatcherProvider) patcherProvider: PatcherProvider
 
     @inject(TYPES.IActionDispatcher) private actionDispatcher: IActionDispatcher
+
+    @inject(DISymbol.OptionsConfiguration) @optional() private optionsConfiguration: OptionsConfiguration | undefined
 
     @inject(DISymbol.RenderOptionsRegistry) private renderOptionsRegistry: RenderOptionsRegistry
 
@@ -104,15 +108,14 @@ export class SearchBar extends AbstractUIExtension {
 
     private addKeyListener(): void {
         window.addEventListener('keydown', (event) => {
-            if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
-                event.preventDefault()
+            handleShortcut(this.optionsConfiguration, 'search', event, () => {
                 if (this.panel.isVisible) {
                     this.panel.focus()
                     return
                 }
 
                 this.actionDispatcher.dispatch(SetRenderOptionAction.create(SearchBarVisibleOption.ID, true))
-            }
+            })
         })
     }
 

@@ -25,6 +25,7 @@ export const DISymbol = {
 
     OptionsRenderer: Symbol('OptionsRenderer'),
     OptionsRegistry: Symbol('OptionsRegistry'),
+    OptionsConfiguration: Symbol('OptionsConfiguration'),
     RenderOptionsRegistry: Symbol('RenderOptionsRegistry'),
     SynthesesRegistry: Symbol('SynthesesRegistry'),
     BookmarkRegistry: Symbol('BookmarkRegistry'),
