@@ -63,6 +63,7 @@ import { KielerLayoutConfigurator } from './layout-config'
 import { KlighdModelViewer } from './model-viewer'
 import { NewCenterCommand, NewFitToScreenCommand, NewSetViewportCommand } from './new-viewport-command'
 import { ResetPreferencesAction, SetPreferencesAction } from './options/actions'
+import type { OptionsConfiguration } from './options/options-configuration'
 import { optionsModule } from './options/options-module'
 import { PreferencesRegistry } from './preferences-registry'
 import { proxyViewModule } from './proxy-view/proxy-view-module'
@@ -145,8 +146,9 @@ const kGraphDiagramModule = new ContainerModule(
 /**
  * Dependency injection container that bundles all needed sprotty and custom modules to allow SKGraphs to be drawn with sprotty.
  */
-export default function createContainer(widgetId: string): Container {
+export default function createContainer(widgetId: string, optionsConfiguration: OptionsConfiguration = {}): Container {
     const container = new Container()
+    container.bind(DISymbol.OptionsConfiguration).toConstantValue(optionsConfiguration)
     container.load(
         defaultModule,
         boundsModule,

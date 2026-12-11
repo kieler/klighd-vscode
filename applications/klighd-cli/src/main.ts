@@ -27,6 +27,7 @@ import {
     Bookmark,
     SetPreferencesAction,
 } from '@kieler/klighd-core'
+import type { OptionsConfiguration } from '@kieler/klighd-core'
 import { getBookmarkViewport, getDiagramSourceUri, getLanguageId, readSearchParam, sleep } from './helpers'
 import { showPopup } from './popup'
 import { LSPConnection } from './services/connection'
@@ -79,7 +80,11 @@ async function initDiagramView(sourceUri: string) {
 
     if (readSearchParam('clearData') === 'true') persistenceStorage.clear()
 
-    const diagramContainer = createKlighdDiagramContainer('sprotty')
+    const optionsResponse = await fetch('/options-configuration')
+    if (!optionsResponse.ok) throw new Error('Could not load the options configuration.')
+    const optionsConfiguration = (await optionsResponse.json()) as OptionsConfiguration
+
+    const diagramContainer = createKlighdDiagramContainer('sprotty', optionsConfiguration)
     bindServices(diagramContainer, { connection, sessionStorage, persistenceStorage })
 
     const actionDispatcher = getActionDispatcher(diagramContainer)

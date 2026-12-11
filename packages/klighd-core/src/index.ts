@@ -24,6 +24,7 @@ export { diagramType, getActionDispatcher, requestModel, getBookmarkViewport } f
 // Export actions
 export * from './actions/actions'
 export * from './options/actions'
+export * from './options/options-configuration'
 export { ToggleSidebarPanelAction } from './sidebar/actions'
 export { SetSynthesesAction, SetSynthesisAction } from './syntheses/actions'
 export { SetPreferencesAction } from './options/actions'

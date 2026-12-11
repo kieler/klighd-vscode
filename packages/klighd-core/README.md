@@ -90,3 +90,10 @@ async function init() {
     );
 }
 ```
+
+### Adding diagram keyboard shortcuts
+
+Define new feature shortcuts in [keyboard-shortcuts.ts](src/options/keyboard-shortcuts.ts).
+Route key events through `handleShortcut`, which applies the diagram configuration and only prevents the
+default event when it runs the action. Use `shortcutTitle` for tooltip hints so they follow the same setting.
+Document the shortcut ID in the [CLI README](../../applications/klighd-cli/README.md).

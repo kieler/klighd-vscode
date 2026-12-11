@@ -21,6 +21,7 @@ import fastifyWebsocket from '@fastify/websocket'
 import { fastify, FastifyPluginAsync, FastifyInstance, LogController } from 'fastify'
 import { join } from 'path'
 import pinoPretty from 'pino-pretty'
+import type { OptionsConfiguration } from '@kieler/klighd-core'
 import { connectToLanguageServer } from './ls-connection'
 
 /** Options required by the {@link webSocketHandler} plugin. */
@@ -44,6 +45,7 @@ const webSocketHandler: FastifyPluginAsync<WebSocketOptions> = async (fastifyIns
 
 /** Options required to create a server instance. */
 interface SetupOptions extends WebSocketOptions {
+    optionsConfiguration?: OptionsConfiguration
     /**
      * Change the level for logged messages. Depending on the level certain messages
      * will not be logged. For example, choosing "warn" will not log info or debug messages.
@@ -68,6 +70,11 @@ export function createServer(opts: SetupOptions): FastifyInstance {
     server.register(fastifyStatic, {
         // Web sources are bundled into the dist folder at the package root
         root: join(__dirname, '../dist'),
+    })
+
+    server.get('/options-configuration', async (_request, reply) => {
+        reply.header('cache-control', 'no-store')
+        return opts.optionsConfiguration ?? {}
     })
 
     // Handling for incoming websocket requests

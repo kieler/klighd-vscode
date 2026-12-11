@@ -58,13 +58,16 @@ export class OptionsPanel extends SidebarPanel {
     }
 
     render(): VNode {
+        const quickActions = this.getQuickActions()
         return this.optionsRegistry.hasOptions() ? (
             <div>
-                <QuickActionsBar
-                    quickActions={this.getQuickActions()}
-                    onChange={this.handleQuickActionClick.bind(this)}
-                    thisSidebarPanel={this}
-                />
+                {quickActions.length > 0 && (
+                    <QuickActionsBar
+                        quickActions={quickActions}
+                        onChange={this.handleQuickActionClick.bind(this)}
+                        thisSidebarPanel={this}
+                    />
+                )}
                 {this.optionsRenderer.renderServerOptions({
                     actions: this.optionsRegistry.displayedActions,
                     layoutOptions: this.optionsRegistry.layoutOptions,

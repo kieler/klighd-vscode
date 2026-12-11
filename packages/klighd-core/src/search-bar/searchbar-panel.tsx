@@ -17,11 +17,14 @@
 
 /** @jsx html */
 /* global KeyboardEvent, document, HTMLElement, MouseEvent, HTMLInputElement, requestAnimationFrame */
-import { injectable, inject } from 'inversify'
+import { injectable, inject, optional } from 'inversify'
 import { VNode } from 'snabbdom'
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { html, IActionDispatcher, TYPES } from 'sprotty'
 import { FitToScreenAction, SelectAction } from 'sprotty-protocol'
+import { DISymbol } from '../di.symbols'
+import { handleShortcut, shortcutTitle } from '../options/keyboard-shortcuts'
+import type { OptionsConfiguration } from '../options/options-configuration'
 import { ClearHighlightsAction, SearchAction, UpdateHighlightsAction } from './searchbar-actions'
 import { SearchBar } from './searchbar'
 import { SearchResult } from './search-results'
@@ -73,6 +76,8 @@ export class SearchBarPanel {
     private lastSelectedElementId: string = ''
 
     private tagSearchTimeout: ReturnType<typeof setTimeout> | undefined
+
+    @inject(DISymbol.OptionsConfiguration) @optional() private optionsConfiguration: OptionsConfiguration | undefined
 
     @inject(TYPES.IActionDispatcher) protected readonly actionDispatcher: IActionDispatcher
 
@@ -297,14 +302,14 @@ export class SearchBarPanel {
                     />
                     <button
                         className={`search-button ${this.tagInputVisible ? 'active' : ''}`}
-                        title="Toggle tag search (Ctrl+Alt+F)"
+                        title={shortcutTitle(this.optionsConfiguration, 'search-tags', 'Toggle tag search')}
                         on={{ click: () => this.toggleTagInput() }}
                     >
                         <i className="codicon codicon-filter"></i>
                     </button>
                     <button
                         className={`search-button ${this.regexMode ? 'active' : ''}`}
-                        title="Toggle RegEx search (Ctrl+Alt+R)"
+                        title={shortcutTitle(this.optionsConfiguration, 'search-regex', 'Toggle RegEx search')}
                         on={{ click: () => this.toggleRegexMode() }}
                     >
                         <i className="codicon codicon-regex"></i>
@@ -582,20 +587,8 @@ export class SearchBarPanel {
                 // No action for other keys
                 break
         }
-        if (event.ctrlKey && event.altKey) {
-            switch (event.key) {
-                case 'f':
-                    event.preventDefault()
-                    this.toggleTagInput()
-                    break
-                case 'r':
-                    event.preventDefault()
-                    this.toggleRegexMode()
-                    break
-                default:
-                    break
-            }
-        }
+        if (handleShortcut(this.optionsConfiguration, 'search-tags', event, () => this.toggleTagInput())) return
+        handleShortcut(this.optionsConfiguration, 'search-regex', event, () => this.toggleRegexMode())
     }
 
     /**
