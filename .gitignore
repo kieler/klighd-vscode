@@ -10,6 +10,7 @@ src-gen
 workspace
 yarn-error.log
 *.jar
+*.vsix
 .browser_modules
 .antlr
 **/*.log

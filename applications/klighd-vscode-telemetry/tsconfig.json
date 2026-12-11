@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "target": "es2022",
+        "outDir": "out",
+        "lib": ["es2022", "dom"],
+        "sourceMap": true,
+        "rootDir": ".",
+        "strict": true,
+        "types": ["node"],
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUnusedParameters": true
+    },
+    "exclude": ["node_modules", "dist", ".vscode-test"]
+}

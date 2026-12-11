@@ -25,6 +25,7 @@ import { bindServices, createKlighdDiagramContainer } from '@kieler/klighd-core'
 import { Container } from 'inversify'
 import { KeyTool } from 'sprotty'
 import { ActionMessage, isActionMessage } from 'sprotty-protocol'
+import { DiagramIdentifierNotification } from 'sprotty-vscode-protocol'
 import {
     SprottyDiagramIdentifier,
     SprottyStarter,
@@ -34,6 +35,12 @@ import {
 import { DisabledKeyTool } from 'sprotty-vscode-webview/lib/disabled-keytool'
 import { VsCodeApi, VsCodeMessenger } from 'sprotty-vscode-webview/lib/services'
 import { KlighdDiagramWidget } from './klighd-widget'
+import {
+    attachCaptureProviders,
+    captureWebviewApi,
+    detachCaptureProviders,
+    updateCaptureProviderDiagram,
+} from './capture-contributions'
 import { MessageConnection } from './message-connection'
 import { MessagePersistenceStorage } from './persistence-storage'
 /* global sessionStorage, window */
@@ -48,6 +55,12 @@ export class KLighDSprottyStarter extends SprottyStarter {
     // Therefore, we capture all ActionMessages from the extension until the container is ready to receive them.
     private queuedActionMessages: ActionMessage[] = []
 
+    private captureContainer?: Container
+
+    private captureDiagramUri?: string
+
+    private disposeCaptureProviders?: () => void
+
     constructor() {
         super()
         window.addEventListener('message', this.queueActionMessage)
@@ -58,6 +71,17 @@ export class KLighDSprottyStarter extends SprottyStarter {
         if ('data' in message && isActionMessage(message.data)) {
             this.queuedActionMessages.push(message.data)
         }
+    }
+
+    override start(): void {
+        // Observe the notification before Sprotty requests a model for the next document.
+        window.addEventListener('message', ({ data }) => {
+            if (data?.method === DiagramIdentifierNotification.method && typeof data.params?.uri === 'string') {
+                this.updateCaptureDiagram(data.params.uri)
+            }
+        })
+        window.addEventListener('pagehide', detachCaptureProviders, { once: true })
+        super.start()
     }
 
     /**
@@ -77,11 +101,25 @@ export class KLighDSprottyStarter extends SprottyStarter {
         const persistenceStorage = new MessagePersistenceStorage(this.messenger)
         const container = createKlighdDiagramContainer(diagramIdentifier.clientId)
         bindServices(container, { connection, sessionStorage, persistenceStorage })
+        this.captureContainer = container
+        this.captureDiagramUri = diagramIdentifier.uri
+        this.disposeCaptureProviders?.()
+        attachCaptureProviders(container, diagramIdentifier.uri, (message) => this.vscodeApi.postMessage(message))
+        this.disposeCaptureProviders = detachCaptureProviders
 
         // Send stored actions to the container, which is no able to receive them
         this.replayCapturedActionMessages()
 
         return container
+    }
+
+    private updateCaptureDiagram(diagramUri: string): void {
+        if (!this.captureContainer || this.captureDiagramUri === diagramUri) {
+            return
+        }
+        this.captureDiagramUri = diagramUri
+        this.vscodeApi.postMessage({ type: 'klighd.capture-diagram-changed', uri: diagramUri })
+        updateCaptureProviderDiagram(diagramUri)
     }
 
     /**
@@ -106,6 +144,10 @@ export class KLighDSprottyStarter extends SprottyStarter {
         container.rebind(VscodeDiagramWidget).to(KlighdDiagramWidget).inSingletonScope()
     }
 }
+
+// Companion extensions load their webview bundles after this application bundle.
+// Assigning the API before the starter is created also supports late registration.
+window.klighdCapture = captureWebviewApi
 
 // Instantiate Starter if this file is used in a webview
 new KLighDSprottyStarter().start()
