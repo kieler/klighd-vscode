@@ -31,7 +31,7 @@ Pass a JSON file with `--options-config` to control which client-side render opt
 override their defaults:
 
 ```sh
-klighd --options-config ./options.json ./example.elkt
+klighd --options-config ./options.json ./example.kgt
 ```
 
 The `render` group can define a `whitelist`, a `blacklist`, and `defaults`, keyed by render option IDs:
