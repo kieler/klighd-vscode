@@ -11,7 +11,7 @@
     "repository": {
         "type": "git",
         "url": "https://github.com/kieler/klighd-vscode",
-        "directory": "packages/klighd-core"
+        "directory": "packages/klighd-interactive"
     },
     "scripts": {
         "clean": "rimraf lib",

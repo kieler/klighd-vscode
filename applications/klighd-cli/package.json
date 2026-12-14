@@ -4,6 +4,11 @@
     "description": "Standalone web view for klighd-core diagrams",
     "author": "KIELER <kieler@rtsys.informatik.uni-kiel.de>",
     "license": "EPL-2.0",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/kieler/klighd-vscode",
+        "directory": "applications/klighd-cli"
+    },
     "keywords": [
         "sprotty",
         "klighd",
