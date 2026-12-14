@@ -67,9 +67,13 @@ You can also configure quick actions and keyboard shortcuts in the same file. Bo
 }
 ```
 
-Quick action IDs are `search`, `center`, `fit`, `layout`, `refresh`, `export`, and `pin-sidebar`.
-The `search` shortcut controls whether Ctrl+F (Cmd+F on macOS) opens diagram search. Disabling it lets
-the browser handle the shortcut normally. Configure the button and shortcut independently, or disable
-both as in the example above.
-While diagram search is open, `search-tags` controls Ctrl+Alt+F and `search-regex` controls Ctrl+Alt+R.
-An empty shortcut whitelist disables all three shortcuts.
+See the [configuration reference](configuration-reference.md) for all valid IDs, labels, and defaults.
+Quick action buttons and keyboard shortcuts are configured independently. Disabling the diagram search
+shortcut lets the browser handle Ctrl+F (Cmd+F on macOS) normally. An empty shortcut whitelist disables
+all configurable shortcuts.
+
+### Updating the configuration reference
+
+After changing a render option, quick action, or shortcut definition, run `yarn build` from the repository root,
+then run `yarn workspace @kieler/klighd-cli generate:configuration-reference` and commit the regenerated file.
+CI runs `yarn workspace @kieler/klighd-cli check:configuration-reference` to detect stale documentation.

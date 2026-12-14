@@ -17,6 +17,7 @@
 
 import { FeatherIconNames } from 'feather-icons'
 import { Action } from 'sprotty-protocol'
+import type { quickActions } from './quick-actions'
 
 /** Base option. */
 export interface Option {
@@ -39,7 +40,7 @@ export interface RenderOption extends Option {
 }
 
 /** Type for available quick actions. */
-export type PossibleQuickAction = 'search' | 'center' | 'fit' | 'layout' | 'refresh' | 'export' | 'pin-sidebar'
+export type PossibleQuickAction = keyof typeof quickActions
 
 export interface QuickActionOption {
     key: PossibleQuickAction

@@ -23,9 +23,19 @@ import { isOptionVisible, type OptionsConfiguration } from './options-configurat
  * Use local key handlers for input navigation such as Escape and arrow keys.
  */
 export const keyboardShortcuts = {
-    search: { key: 'f', modifier: 'primary', label: 'Ctrl+F / Cmd+F' },
-    'search-tags': { key: 'f', modifier: 'ctrl-alt', label: 'Ctrl+Alt+F' },
-    'search-regex': { key: 'r', modifier: 'ctrl-alt', label: 'Ctrl+Alt+R' },
+    search: { key: 'f', modifier: 'primary', label: 'Ctrl+F / Cmd+F', description: 'Open or focus diagram search.' },
+    'search-tags': {
+        key: 'f',
+        modifier: 'ctrl-alt',
+        label: 'Ctrl+Alt+F',
+        description: 'Toggle tag search while diagram search is open.',
+    },
+    'search-regex': {
+        key: 'r',
+        modifier: 'ctrl-alt',
+        label: 'Ctrl+Alt+R',
+        description: 'Toggle regex search while diagram search is open.',
+    },
 } as const
 
 type ShortcutId = keyof typeof keyboardShortcuts

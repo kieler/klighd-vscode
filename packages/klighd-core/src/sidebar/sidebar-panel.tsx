@@ -28,6 +28,7 @@ import { SetRenderOptionAction } from '../options/actions'
 import { shortcutTitle } from '../options/keyboard-shortcuts'
 import { isOptionVisible, type OptionsConfiguration } from '../options/options-configuration'
 import { PossibleQuickAction, QuickActionOption } from '../options/option-models'
+import { quickActions } from '../options/quick-actions'
 import {
     PinSidebarOption,
     RenderOptionsRegistry,
@@ -125,10 +126,9 @@ export abstract class SidebarPanel implements ISidebarPanel {
     protected assignQuickActions(): void {
         const searchTitle = this.renderOptionsRegistry.getValueOrDefault(SearchBarVisibleOption)
             ? 'Hide search'
-            : 'Search diagram'
-        const actions: QuickActionOption[] = [
-            {
-                key: 'search',
+            : quickActions.search.label
+        const actions: Record<PossibleQuickAction, Omit<QuickActionOption, 'key'>> = {
+            search: {
                 title: shortcutTitle(this.optionsConfiguration, 'search', searchTitle),
                 iconId: 'search',
                 action: SetRenderOptionAction.create(
@@ -137,15 +137,13 @@ export abstract class SidebarPanel implements ISidebarPanel {
                 ),
                 state: this.renderOptionsRegistry.getValue(SearchBarVisibleOption),
             },
-            {
-                key: 'center',
-                title: 'Center diagram',
+            center: {
+                title: quickActions.center.label,
                 iconId: 'maximize',
                 action: CenterAction.create([], { animate: true }),
             },
-            {
-                key: 'fit',
-                title: 'Fit to screen',
+            fit: {
+                title: quickActions.fit.label,
                 iconId: 'maximize-2',
                 action: this.renderOptionsRegistry.getValue(ResizeToFit)
                     ? undefined
@@ -158,27 +156,25 @@ export abstract class SidebarPanel implements ISidebarPanel {
                     this.update()
                 },
             },
-            {
-                key: 'layout',
-                title: 'Layout diagram',
+            layout: {
+                title: quickActions.layout.label,
                 iconId: 'layout',
                 action: RefreshLayoutAction.create(),
             },
-            {
-                key: 'refresh',
-                title: 'Refresh diagram',
+            refresh: {
+                title: quickActions.refresh.label,
                 iconId: 'rotate-cw',
                 action: RefreshDiagramAction.create(),
             },
-            {
-                key: 'export',
-                title: 'Export as SVG',
+            export: {
+                title: quickActions.export.label,
                 iconId: 'save',
                 action: RequestExportSvgAction.create(),
             },
-            {
-                key: 'pin-sidebar',
-                title: this.renderOptionsRegistry.getValueOrDefault(PinSidebarOption) ? 'Unpin Sidebar' : 'Pin Sidebar',
+            'pin-sidebar': {
+                title: this.renderOptionsRegistry.getValueOrDefault(PinSidebarOption)
+                    ? 'Unpin Sidebar'
+                    : quickActions['pin-sidebar'].label,
                 iconId: this.renderOptionsRegistry.getValueOrDefault(PinSidebarOption) ? 'lock' : 'unlock',
                 action: SetRenderOptionAction.create(
                     PinSidebarOption.ID,
@@ -195,10 +191,10 @@ export abstract class SidebarPanel implements ISidebarPanel {
                     this.update()
                 },
             },
-        ]
-        this.quickActions = actions.filter((action) =>
-            isOptionVisible(this.optionsConfiguration?.quickActions, action.key)
-        )
+        }
+        this.quickActions = (Object.keys(quickActions) as PossibleQuickAction[])
+            .filter((key) => isOptionVisible(this.optionsConfiguration?.quickActions, key))
+            .map((key) => ({ key, ...actions[key] }))
     }
 
     /**
