@@ -39,12 +39,15 @@ import {
     isEdge,
     isGridPlacement,
     isImage,
+    isPolygon,
     isPolyline,
     isRendering,
     isRenderingRef,
     isSKGraphElement,
+    isSKLabel,
     K_AREA_PLACEMENT_DATA,
     K_DECORATOR_PLACEMENT_DATA,
+    K_GRID_PLACEMENT_DATA,
     K_POINT_PLACEMENT_DATA,
     K_RENDERING_REF,
     KAreaPlacementData,
@@ -56,18 +59,19 @@ import {
     KRenderingRef,
     NODE_TYPE,
     PORT_TYPE,
-    SKLabel,
     SKNode,
 } from './skgraph-models'
 import { boundsMax, emptyBounds } from './micro-layout/bounds-util'
 import {
     basicEstimateSize,
     calculateInsets,
+    ensureOverpassFontLoaded,
     estimateSize,
     evaluateAreaPlacement,
     evaluatePointPlacementRendering,
     evaluatePolylinePlacement,
     KInsets,
+    withContainingLabelText,
 } from './micro-layout/placement-util'
 import { evaluateGridPlacement } from './micro-layout/gridplacement-util'
 import { asDecoratorPlacementData, evaluateDecoratorPlacement } from './micro-layout/decorator-placement-util'
@@ -221,10 +225,13 @@ export class KlighdHiddenModelViewer extends HiddenModelViewer {
 
     @inject(TYPES.IActionDispatcher) protected actionDispatcher: IActionDispatcher
 
-    update(model: SModelRootImpl, cause?: Action): void {
+    async update(model: SModelRootImpl, cause?: Action): Promise<void> {
         if (cause?.kind !== RequestBoundsAction.KIND) {
-            return super.update(model, cause)
+            super.update(model, cause)
+            return
         }
+        // Text metrics must be measured with the real font, so wait for it before estimating any bounds.
+        await ensureOverpassFontLoaded()
         // TODO:
         // Overwriting this goes quite deep into Sprotty, as it usually expects a full hidden DOM rendering from its HiddenModelViewer implementation.
         // To avoid full DOM rendering of Sprotty and just calculate micro layout KLighD-style, these steps have to be implemented here (not sure if these steps are complete)
@@ -344,7 +351,11 @@ export class KlighdHiddenModelViewer extends HiddenModelViewer {
                 const minSize = elementSize
                     ? { x: 0, y: 0, width: elementSize.width, height: elementSize.height }
                     : emptyBounds()
-                const size = estimateSize(rendering, minSize)
+                // KTexts of label renderings carry no text of their own, so provide the label's
+                // text while estimating, like the Java fallback to the containing KLabel.
+                const size = isSKLabel(modelElement)
+                    ? withContainingLabelText(modelElement.text, () => estimateSize(rendering, minSize))
+                    : estimateSize(rendering, minSize)
 
                 resizes.push({
                     elementId: modelElement.id,
@@ -364,51 +375,68 @@ export class KlighdHiddenModelViewer extends HiddenModelViewer {
  */
 @injectable()
 export class MicroLayoutCalculator implements ILayoutPostprocessor {
-    postprocess(elkGraph: ElkNode, sgraph: SGraph, index: SModelIndex): void {
+    async postprocess(elkGraph: ElkNode, sgraph: SGraph, index: SModelIndex): Promise<void> {
+        await ensureOverpassFontLoaded()
         const root = sgraph.children[0] as unknown as SKGraphElement
         prepareRenderingLayout(root, getKRenderingLibrary(root)!)
     }
 }
 
 function prepareRenderingLayout(element: SKGraphElement, library: KRenderingLibrary) {
-    // TODO: Micro layout calculation here or in Step 4 from above
-    if (!element.data) return
+    // KTexts of label renderings carry no text of their own, so provide the label's text while
+    // calculating, like the Java fallback to the containing KLabel.
+    if (isSKLabel(element)) {
+        withContainingLabelText(element.text, () => prepareRenderingLayoutForElement(element, library))
+    } else {
+        prepareRenderingLayoutForElement(element, library)
+    }
+}
 
-    for (let i = 0; i < element.data.length; i++) {
-        const data = element.data[i]
-        // FIXME: Data == null case needs to be covered.
-        if (!data) continue
-        const rendering = resolveKRendering([data], library)
-        resolveRenderingRefs(rendering, library)
-        if (isRenderingRef(data)) {
-            // all references to KRenderings need to place a map with their
-            // sizes and their decoration in this case in the properties of the reference.
-            let boundsMap: Record<string, Bounds> = {}
-            let decorationMap: Record<string, Decoration> = {}
-            if (!rendering) continue
-            handleKRendering(element, rendering, boundsMap, decorationMap, library)
-            // add new Property to contain the boundsMap
-            data.properties[CALCULATED_BOUNDS_MAP] = boundsMap
-            // and the decorationMap
-            data.properties[CALCULATED_DECORATION_MAP] = decorationMap
-            break
-        } else if (isRendering(data)) {
-            handleKRendering(element, data, null, null, library)
-            break
+function prepareRenderingLayoutForElement(element: SKGraphElement, library: KRenderingLibrary) {
+    // TODO: Micro layout calculation here or in Step 4 from above
+    if (element.data) {
+        for (let i = 0; i < element.data.length; i++) {
+            const data = element.data[i]
+            // FIXME: Data == null case needs to be covered.
+            if (!data) continue
+            const rendering = resolveKRendering([data], library)
+            resolveRenderingRefs(rendering, library)
+            if (isRenderingRef(data)) {
+                // all references to KRenderings need to place a map with their
+                // sizes and their decoration in this case in the properties of the reference.
+                let boundsMap: Record<string, Bounds> = {}
+                let decorationMap: Record<string, Decoration> = {}
+                if (!rendering) continue
+                handleKRendering(element, rendering, boundsMap, decorationMap, library)
+                // add new Property to contain the boundsMap
+                data.properties[CALCULATED_BOUNDS_MAP] = boundsMap
+                // and the decorationMap
+                data.properties[CALCULATED_DECORATION_MAP] = decorationMap
+                break
+            } else if (isRendering(data)) {
+                handleKRendering(element, data, null, null, library)
+                break
+            }
         }
     }
-    // TODO: Replace the following with correct checks.
-    // if (isKLabeledGraphElement(element))
-    if ('labels' in element)
-        for (const label of element.labels as SKGraphElement[])
-            prepareRenderingLayout(label as unknown as SKLabel, library)
-
+    // In the sprotty model labels are children of their parent element. Labels of nodes are
+    // processed as part of the node's children below, while labels of edges and ports have to
+    // be processed explicitly here (Java: KLabeledGraphElement labels iteration).
+    if (element.type !== NODE_TYPE) {
+        for (const child of element.children ?? []) {
+            if (isSKLabel(child)) {
+                prepareRenderingLayout(child as unknown as SKGraphElement, library)
+            }
+        }
+    }
     if (element.type === NODE_TYPE) {
         //let node = element as unknown as SNodeImpl // TODO: Find out if this is the right cast, and `node.outgoingEdges` works as intended.
         // TODO: Correctly search for expansion property.
-        if (true || element.properties[EXPAND])
-            for (const child of element.children) // TODO: Change this when we differentiate between different kinds of children ('edges' and 'ports')
+        if (true || element.properties[EXPAND]) {
+            // TODO: Change this when we differentiate between different kinds of children ('edges' and 'ports')
+            for (const child of element.children ?? [])
                 prepareRenderingLayout(child as unknown as SKGraphElement, library)
+        }
         // for (const edge of node.outgoingEdges)
         //     // ...
 
@@ -521,8 +549,11 @@ function handleAreaAndPointAndDecoratorPlacementRendering(
         bounds = forcedBounds
     } else {
         switch (placementData?.type) {
-            case K_AREA_PLACEMENT_DATA: {
+            case K_AREA_PLACEMENT_DATA:
+            case K_GRID_PLACEMENT_DATA: {
                 // Evaluate the area placement micro layout with the help of KLighD.
+                // KGridPlacementData is a specialization of KAreaPlacementData and is
+                // evaluated the same way (the Java type switch matches subclasses too).
                 bounds = evaluateAreaPlacement(placementData as KAreaPlacementData, parentBounds)
                 break
             }
@@ -533,18 +564,19 @@ function handleAreaAndPointAndDecoratorPlacementRendering(
             }
             case K_DECORATOR_PLACEMENT_DATA: {
                 const decoratorPlacementData = asDecoratorPlacementData(placementData)
+                // Estimate the size of the contents of the decorator first, which persists the
+                // calculated text bounds of KTexts inside (Java: PlacementUtil.basicEstimateSize(
+                // rendering, Bounds.of(0, 0)) in RenderingPreparer).
+                basicEstimateSize(rendering, emptyBounds())
+                // Decorator placements can only be evaluated if the path they decorate is known.
                 decoration = evaluateDecoratorPlacement(
                     decoratorPlacementData,
                     getDecoratorPath(parent, parentRendering, parentBounds)
                 )
-                bounds = decoratorPlacementData
-                    ? {
-                          x: 0,
-                          y: 0,
-                          width: decoratorPlacementData.width,
-                          height: decoratorPlacementData.height,
-                      }
-                    : basicEstimateSize(rendering, parentBounds)
+                // The bounds of a decorator rendering are the bounds of its decoration, i.e.
+                // offset by the decorator placement's xOffset and yOffset (Java:
+                // bounds = decoration.bounds).
+                bounds = decoration.bounds
                 break
             }
             default: {
@@ -603,19 +635,28 @@ function getDecoratorPath(
     parentRendering: KRendering | undefined,
     parentBounds: Bounds
 ): Point[] {
-    if (isEdge(parent)) {
-        const routingPoints = (parent as unknown as { routingPoints?: Point[] }).routingPoints
-        if (routingPoints && routingPoints.length > 0) {
-            return routingPoints
-        }
-    }
-
+    // Follow rendering references to the actual parent rendering of the decorator.
     let rendering = parentRendering
     while (rendering && isRenderingRef(rendering)) {
         rendering = (rendering as KRenderingRef).rendering
     }
-    if (rendering && isPolyline(rendering) && Array.isArray(rendering.points) && rendering.points.length > 0) {
+
+    if (rendering && isPolygon(rendering) && Array.isArray(rendering.points) && rendering.points.length > 0) {
+        // For a KPolygon parent rendering, its points have to be evaluated first.
         return evaluatePolylinePlacement(rendering, parentBounds)
+    }
+    if (rendering && isPolyline(rendering)) {
+        // For a KPolyline parent rendering, prefer the routing points of the parent edge (they
+        // are already in sprotty coordinates), and fall back to the polyline's own points.
+        if (isEdge(parent)) {
+            const routingPoints = (parent as unknown as { routingPoints?: Point[] }).routingPoints
+            if (routingPoints && routingPoints.length > 0) {
+                return routingPoints
+            }
+        }
+        if (Array.isArray(rendering.points) && rendering.points.length > 0) {
+            return evaluatePolylinePlacement(rendering, parentBounds)
+        }
     }
     return []
 }

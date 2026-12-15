@@ -28,6 +28,7 @@ import {
     estimateTextSizeForText,
     KInsets,
     LABELS_TEXT_OVERRIDE,
+    withContainingLabelText,
 } from '../../src/micro-layout/placement-util'
 import {
     areaPlacementData,
@@ -68,6 +69,21 @@ describe('Micro Layout - Size estimation and insets', () => {
             'klighd.labels.textOverride': 'abcd',
         })
         expectBounds(estimateSize(legacyOverride, bounds(0, 0, 0, 0)), bounds(0, 0, 25, 20))
+    })
+
+    it('falls back to the containing label text when the text is missing', () => {
+        // Without any label text only the line height can be estimated for the empty KText
+        // of a label.
+        const plain = rectangle({ children: [text(undefined as unknown as string)] })
+        expectBounds(estimateSize(plain, bounds(0, 0, 0, 0)), bounds(0, 0, 0, 20))
+
+        // With the text of the containing label provided, the KText is estimated with that
+        // text, like the Java fallback that walks up to the containing KLabel.
+        const kText = text(undefined as unknown as string)
+        const labelRendering = rectangle({ children: [kText] })
+        const size = withContainingLabelText('abcd', () => estimateSize(labelRendering, bounds(0, 0, 0, 0)))
+        expectBounds(size, bounds(0, 0, 25, 20))
+        expectBounds(kText.properties[CALCULATED_TEXT_BOUNDS] as ReturnType<typeof bounds>, bounds(0, 0, 25, 20))
     })
 
     it('persists calculated text bounds and line sizes', () => {

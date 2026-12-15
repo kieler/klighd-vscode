@@ -852,8 +852,16 @@ export function isPolyline(test: KGraphData): test is KPolyline {
     return type === K_POLYLINE || type === K_POLYGON || type === K_ROUNDED_BENDS_POLYLINE || type === K_SPLINE
 }
 
+/**
+ * Returns if the given parameter is a KPolygon.
+ * @param test The potential KPolygon.
+ */
 export function isPolygon(test: KGraphData): test is KPolygon {
-    return isPolyline(test)
+    if (!test) {
+        return false
+    }
+    const { type } = test
+    return type === K_POLYGON
 }
 
 /**
