@@ -25,6 +25,8 @@ jobs:
                   node-version: 24.x
             - run: yarn
             - run: yarn build
+            - name: Check CLI configuration reference
+              run: yarn workspace @kieler/klighd-cli check:configuration-reference
             - name: Package klighd-cli for npm
               run: yarn workspace @kieler/klighd-cli package:node
             - run: yarn lint

@@ -15,13 +15,16 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 
-import { inject, injectable, postConstruct } from 'inversify'
+import { inject, injectable, optional, postConstruct } from 'inversify'
 import { ICommand } from 'sprotty'
 import { Action, UpdateModelAction } from 'sprotty-protocol'
 import { Registry } from '../base/registry'
+import { DISymbol } from '../di.symbols'
 import { PersistenceStorage, ServiceTypes } from '../services'
 import { ResetRenderOptionsAction, SetRenderOptionAction } from './actions'
 import { RangeOption, RenderOption, TransformationOptionType } from './option-models'
+import { isOptionVisible } from './options-configuration'
+import type { OptionsConfiguration } from './options-configuration'
 
 /**
  * Whether the sidebar panel is pinned or not.
@@ -555,6 +558,8 @@ export class RenderOptionsRegistry extends Registry {
 
     @inject(ServiceTypes.PersistenceStorage) private storage: PersistenceStorage
 
+    @inject(DISymbol.OptionsConfiguration) @optional() private optionsConfiguration: OptionsConfiguration | undefined
+
     constructor() {
         super()
         // Add available render options to this registry
@@ -593,6 +598,7 @@ export class RenderOptionsRegistry extends Registry {
     init(): void {
         this.storage.getItem<Record<string, unknown>>('render').then((data) => {
             if (data) this.loadPersistedData(data)
+            this.applyConfiguredDefaults(data)
         })
     }
 
@@ -619,6 +625,29 @@ export class RenderOptionsRegistry extends Registry {
     /** Convenience method to register all given options in order. */
     registerAll(...Options: RenderOptionType[]): void {
         Options.forEach((Option) => this.register(Option))
+    }
+
+    private applyConfiguredDefaults(persistedData?: Record<string, unknown>): void {
+        const defaults = this.optionsConfiguration?.render
+        if (!defaults?.defaults) {
+            return
+        }
+
+        Object.entries(defaults.defaults).forEach(([id, value]) => {
+            const option = this._renderOptions.get(id)
+            if (!option || !isValidRenderDefault(option, value)) {
+                console.warn(`Ignoring invalid default for render option "${id}".`)
+                return
+            }
+
+            option.initialValue = value
+            const hasPersistedValue =
+                persistedData !== undefined && Object.prototype.hasOwnProperty.call(persistedData, id)
+            if (!hasPersistedValue) {
+                option.currentValue = value
+            }
+        })
+        this.notifyListeners()
     }
 
     /** Unregisters a single render option. */
@@ -651,7 +680,27 @@ export class RenderOptionsRegistry extends Registry {
     }
 
     get allRenderOptions(): RenderOption[] {
-        return Array.from(this._renderOptions.values())
+        const configuration = this.optionsConfiguration?.render
+        const options = Array.from(this._renderOptions.values())
+        const visibleIds = new Set<string>()
+        options.forEach((option) => {
+            if (!isOptionVisible(configuration, option.id)) return
+
+            // Include the path to each visible option so the renderer can reach it.
+            // A blacklisted category hides its entire subtree.
+            const path = new Set([option.id])
+            let categoryId = option.renderCategory
+            while (categoryId !== undefined) {
+                const category = this._renderOptions.get(categoryId)
+                if (!category || configuration?.blacklist?.includes(categoryId) || path.has(categoryId)) break
+                path.add(categoryId)
+                categoryId = category.renderCategory
+            }
+            if (categoryId === undefined) {
+                path.forEach((id) => visibleIds.add(id))
+            }
+        })
+        return options.filter((option) => visibleIds.has(option.id))
     }
 
     getValue(Option: RenderOptionType): any | undefined {
@@ -659,6 +708,25 @@ export class RenderOptionsRegistry extends Registry {
     }
 
     getValueOrDefault(Option: RenderOptionDefault): any {
-        return this.getValue(Option) ?? Option.DEFAULT
+        return this.getValue(Option) ?? this._renderOptions.get(Option.ID)?.initialValue ?? Option.DEFAULT
+    }
+}
+
+function isValidRenderDefault(option: RenderOption, value: unknown): boolean {
+    switch (option.type) {
+        case TransformationOptionType.CHECK:
+        case TransformationOptionType.CATEGORY:
+            return typeof value === 'boolean'
+        case TransformationOptionType.CHOICE:
+            return option.values?.some((choice) => Object.is(choice, value)) ?? false
+        case TransformationOptionType.RANGE: {
+            const { range } = option as RangeOption
+            return typeof value === 'number' && Number.isFinite(value) && value >= range.first && value <= range.second
+        }
+        case TransformationOptionType.TEXT:
+            return typeof value === 'string'
+        case TransformationOptionType.SEPARATOR:
+        default:
+            return false
     }
 }

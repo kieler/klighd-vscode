@@ -80,13 +80,16 @@ export class GeneralPanel extends SidebarPanel {
     }
 
     render(): VNode {
+        const quickActions = this.getQuickActions()
         return (
             <div>
-                <QuickActionsBar
-                    quickActions={this.getQuickActions()}
-                    onChange={this.handleQuickActionClick.bind(this)}
-                    thisSidebarPanel={this}
-                />
+                {quickActions.length > 0 && (
+                    <QuickActionsBar
+                        quickActions={quickActions}
+                        onChange={this.handleQuickActionClick.bind(this)}
+                        thisSidebarPanel={this}
+                    />
+                )}
                 <div class-options__section="true">
                     <h5 class-options__heading="true">Synthesis</h5>
                     <SynthesisPicker

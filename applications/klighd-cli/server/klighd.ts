@@ -26,6 +26,7 @@ import { basename } from 'path'
 import { pathToFileURL } from 'url'
 import { parseIntOrUndefined } from './helpers'
 import { createServer } from './server'
+import { readOptionsConfiguration } from './options-configuration'
 import { VERSION } from './version'
 
 // Name of the executable command: the binary name when packaged with pkg, the npm bin name 'klighd' otherwise.
@@ -42,6 +43,7 @@ Example calls:
   $ ${commandName} --ls_path ../language-server.jar ./example.elkt
   $ ${commandName} serve -p 8000
   $ ${commandName} serve -p 8000 -a 0.0.0.0
+  $ ${commandName} --options-config ./options.json ./example.elkt
 `
 
 const program = new Command(commandName)
@@ -58,6 +60,7 @@ program
 program
     .option('--ls_port <port>', 'port used to connect to a language server')
     .option('--ls_path <path>', 'path to a language server jar')
+    .option('--options-config <path>', 'JSON file configuring visible options and their defaults')
     .option('-a, --address <address>', 'address to bind the server to')
     .option('-p, --port <port>', 'port used for the diagram-view server')
 
@@ -71,7 +74,8 @@ const serve = new Command('serve')
 
         try {
             const finalPort = await findPort(port)
-            const server = createServer({ logging: 'error', lsPort, lsPath })
+            const optionsConfiguration = await readOptionsConfiguration(program.opts().optionsConfig)
+            const server = createServer({ logging: 'error', lsPort, lsPath, optionsConfiguration })
 
             const url = await server.listen({ port: finalPort, host: program.opts().address })
 
@@ -106,7 +110,8 @@ const open = new Command('open')
         try {
             const fileUrl = pathToFileURL(file)
             const finalPort = await findPort(port)
-            const server = createServer({ logging: 'warn', lsPort, lsPath })
+            const optionsConfiguration = await readOptionsConfiguration(program.opts().optionsConfig)
+            const server = createServer({ logging: 'warn', lsPort, lsPath, optionsConfiguration })
 
             const addr = await server.listen({ port: finalPort, host: program.opts().address })
             const url = `${addr}?source=${fileUrl}${preferences}`
